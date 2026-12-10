@@ -2,7 +2,7 @@ import type { NExport, NMessage, NTimedOwner } from '../parse/types'
 import { extractEmojis } from '../parse/text'
 import { compileArtists, type CompiledArtist } from './artists'
 import { computePersonality } from './personality'
-import type { ArtistHit, Award, Contact, Meta, Quality, Ranked, Stat, Wrapped } from './types'
+import { DEFAULT_REEL_PREFS, type ArtistHit, type Award, type Contact, type Meta, type Quality, type Ranked, type ReelPrefs, type ReelTime, type Stat, type Wrapped } from './types'
 
 export const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
 export const MONTHS_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
@@ -81,7 +81,7 @@ export function defaultYear(d: NExport): number {
 
 /* ------------------------------ main analysis ----------------------------- */
 
-export function analyze(d: NExport, year: number): Wrapped {
+export function analyze(d: NExport, year: number, prefs: ReelPrefs = DEFAULT_REEL_PREFS): Wrapped {
   const start = new Date(year, 0, 1).getTime()
   const end = new Date(year + 1, 0, 1).getTime()
   const inYear = (t: number) => t >= start && t < end
@@ -400,6 +400,10 @@ export function analyze(d: NExport, year: number): Wrapped {
   /* --------------------------------- music -------------------------------- */
   w.music = detectMusic(musicTexts, likes, storyLikes, d.following, meta)
 
+  /* ------------------------------- reel time ------------------------------ */
+  const periodDays = Math.max(1, Math.round(((isPartialYear ? lastTs : end) - start) / DAY))
+  w.reelTime = estimateReelTime(d, inYear, me, periodDays, prefs, meta)
+
   /* ----------------------- personality, awards, flags ---------------------- */
   w.personality = computePersonality(w, d)
   w.awards = buildAwards(w, meta, likedOwners)
@@ -569,8 +573,83 @@ function buildAvailability(d: NExport): Wrapped['availability'] {
     { label: 'Eigene Stories & Beiträge', quality: ok('stories') || ok('posts') ? 'exact' : 'unavailable', note: ok('stories') || ok('posts') ? 'Veröffentlichungsdatum' : 'Nicht im Export.' },
     { label: 'Follower-Entwicklung', quality: ok('followers') ? 'estimated' : 'unavailable', note: ok('followers') ? 'Nur aktuelle Follower mit Folgedatum – Verluste nicht rekonstruierbar' : 'Nicht im Export.' },
     { label: 'Musik', quality: 'estimated', note: 'Aus geteilten Inhalten und gefolgten Accounts abgeleitet – keine Hördaten' },
-    { label: 'Angesehene Reels / Bildschirmzeit', quality: 'unavailable', note: 'Instagram exportiert keinen vollständigen Wiedergabeverlauf und keine Nutzungsdauer.' },
+    { label: 'Reel-Zeit', quality: 'estimated', note: 'Instagram exportiert keine Wiedergabedauer. Geschätzt aus dem kurzen Video-Verlauf, deinen Reel-Interaktionen oder deiner Bildschirmzeit-Angabe.' },
     { label: 'Aufrufe & Reichweite eigener Beiträge', quality: 'unavailable', note: 'Nicht Teil des persönlichen Datenexports.' },
   ]
   return rows
+}
+
+/* ------------------------------- reel watch time ---------------------------- */
+
+/**
+ * Instagram does not export how long you watched anything. Three honest approaches, all labelled
+ * as estimates:
+ *  1. Lower bound: every reel you provably touched (sent, liked, saved) must have been watched at
+ *     least once → unique reels × assumed seconds.
+ *  2. Rate: the export contains a short recent log of watched videos (videos_watched.json). Videos per
+ *     day in that window × assumed seconds, projected onto the period.
+ *  3. Manual: the user's own daily screen time × their estimated reel share.
+ */
+function estimateReelTime(
+  d: NExport,
+  inYear: (t: number) => boolean,
+  me: string | undefined,
+  days: number,
+  prefs: ReelPrefs,
+  meta: (q: Quality, s: string, m: string, l?: string) => Meta,
+): ReelTime | undefined {
+  const sec = prefs.secPerReel
+  const out: Omit<ReelTime, 'best'> & { best?: ReelTime['best'] } = { prefs, days }
+  const assumption = `Annahme: Ø ${sec} Sekunden pro Reel (anpassbar).`
+
+  // 1. lower bound
+  const ids = new Set<string>()
+  let anonymous = 0
+  for (const th of d.threads) for (const m of th.messages) {
+    if (m.k !== 'reel' || m.s !== me || !inYear(m.t)) continue
+    if (m.rid) ids.add(m.rid)
+    else anonymous++
+  }
+  for (const list of [d.likes, d.saved]) for (const x of list) if (x.rid && inYear(x.t)) ids.add(x.rid)
+  const reels = ids.size + anonymous
+  if (reels >= 5) {
+    out.lowerBound = {
+      value: { reels, minutes: (reels * sec) / 60 },
+      ...meta('estimated', 'Von dir verschickte, gelikte und gespeicherte Reels', `Anzahl verschiedener Reels, mit denen du nachweislich etwas gemacht hast, × Ø-Dauer. ${assumption}`, 'Untergrenze: Reels, die du nur angeschaut hast, fehlen. Die echte Zeit ist fast sicher deutlich höher.'),
+    }
+  }
+
+  // 2. rate from the short "videos watched" log
+  const watched = d.videosWatched.map((x) => x.t).sort((a, b) => a - b)
+  if (watched.length >= 10) {
+    const from = watched[0]
+    const to = watched[watched.length - 1]
+    const windowDays = Math.max(1, Math.ceil((to - from) / DAY))
+    const minutesPerDay = (watched.length / windowDays) * sec / 60
+    out.rate = {
+      value: { videos: watched.length, windowDays, from: dayKey(from), to: dayKey(to), minutesPerDay, minutes: minutesPerDay * days },
+      ...meta('estimated', 'ads_information/…/videos_watched.json', `${watched.length} angesehene Videos in ${windowDays} Tagen → Videos pro Tag × Ø-Dauer × ${days} Tage. ${assumption}`, `Instagram speichert diesen Verlauf nur für wenige Tage (${formatDay(dayKey(from))} – ${formatDay(dayKey(to), true)}). Die Hochrechnung geht davon aus, dass du das ganze Jahr ähnlich viel geschaut hast.`),
+    }
+  }
+
+  // 3. manual screen time
+  if (prefs.dailyMinutes && prefs.dailyMinutes > 0) {
+    const minutesPerDay = prefs.dailyMinutes * prefs.reelShare
+    out.manual = {
+      value: { minutesPerDay, minutes: minutesPerDay * days },
+      ...meta('estimated', 'Deine Angabe (Bildschirmzeit)', `${Math.round(prefs.dailyMinutes)} Min. Instagram pro Tag × ${Math.round(prefs.reelShare * 100)} % Reels × ${days} Tage.`, 'Beruht auf deiner eigenen Angabe, nicht auf dem Export.'),
+    }
+  }
+
+  if (out.manual) out.best = { minutes: out.manual.value.minutes, basis: 'manual', meta: out.manual }
+  else if (out.rate) out.best = { minutes: out.rate.value.minutes, basis: 'rate', meta: out.rate }
+  else if (out.lowerBound) out.best = { minutes: out.lowerBound.value.minutes, basis: 'lower', meta: out.lowerBound }
+  return out.best ? (out as ReelTime) : undefined
+}
+
+/** "≈ 243 Stunden", "≈ 45 Minuten" */
+export function formatDuration(minutes: number): { value: string; unit: string } {
+  if (minutes < 90) return { value: Math.max(1, Math.round(minutes)).toLocaleString('de-DE'), unit: 'Minuten' }
+  const h = minutes / 60
+  return { value: (h < 10 ? Math.round(h * 10) / 10 : Math.round(h)).toLocaleString('de-DE'), unit: 'Stunden' }
 }

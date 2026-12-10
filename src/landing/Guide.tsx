@@ -1,48 +1,104 @@
-import { ChevronDown } from 'lucide-react'
+import { Laptop, Smartphone } from 'lucide-react'
 import { useState } from 'react'
-import { Reveal } from '../components/Reveal'
 
 /**
- * Export instructions as of late 2026. Meta moved the export into the Accounts Center
- * ("Kontenübersicht"); some accounts already see it labelled "Meta-Konto". Older app versions
- * call the entry "Informationen herunterladen". English labels are given as a fallback.
+ * Export instructions in plain language (Dezember 2026). Meta moved the export into the
+ * Accounts Center ("Kontenübersicht"); some accounts already see "Meta-Konto". Older app versions
+ * call the entry "Informationen herunterladen". English labels are shown small as a fallback.
  */
-const STEPS: { t: string; en: string; d?: string }[] = [
-  { t: 'Instagram öffnen → Profil → Menü ☰', en: 'Profile → Menu', d: 'Oder im Browser auf instagram.com unter „Mehr“.' },
-  { t: 'Kontenübersicht', en: 'Accounts Center', d: 'Je nach Version auch „Meta-Konto“.' },
-  { t: 'Deine Informationen und Berechtigungen', en: 'Your information and permissions' },
-  { t: 'Deine Informationen exportieren → Export erstellen', en: 'Export your information → Create export', d: 'In älteren Versionen: „Informationen herunterladen“.' },
-  { t: 'Instagram-Profil wählen → Auf Gerät exportieren', en: 'Export to device' },
-  { t: 'Zeitraum: Gesamter Zeitraum · Format: JSON', en: 'Date range: All time · Format: JSON', d: 'Wichtig: JSON, nicht HTML. Medienqualität „Niedrig“ macht die Datei kleiner.' },
-  { t: 'Export starten und auf die E-Mail warten', en: 'Start export', d: 'Das dauert meist Minuten bis wenige Stunden, selten bis zu einigen Tagen. Der Download ist danach einige Tage verfügbar.' },
-  { t: 'ZIP herunterladen und hier ablegen', en: 'Download', d: 'Große Exporte kommen in mehreren Teilen. Wähle einfach alle gleichzeitig aus.' },
+type Step = { t: string; en?: string; d?: string }
+
+const COMMON: Step[] = [
+  { t: 'Wähle „Deine Informationen und Berechtigungen“', en: 'Your information and permissions' },
+  { t: 'Wähle „Deine Informationen exportieren“ und dann „Export erstellen“', en: 'Export your information → Create export', d: 'In älteren Versionen heißt es „Informationen herunterladen“.' },
+  { t: 'Wähle dein Instagram-Profil und dann „Auf Gerät exportieren“', en: 'Export to device' },
+  { t: 'Stell drei Dinge ein', d: 'Zeitraum: „Gesamter Zeitraum“ · Format: „JSON“ · Medienqualität: „Niedrig“. Was JSON ist, musst du nicht wissen. Wichtig ist nur, dass dort JSON steht und nicht HTML.' },
+  { t: 'Wähle „Export starten“', en: 'Start export', d: 'Jetzt heißt es warten. Instagram schickt dir eine E-Mail, wenn alles fertig ist. Meist dauert das Minuten bis Stunden, manchmal ein paar Tage.' },
+  { t: 'Datei herunterladen', d: 'Öffne wieder „Deine Informationen exportieren“ und wähle beim fertigen Export „Herunterladen“. Instagram fragt dabei evtl. nach deinem Passwort. Das passiert bei Instagram, nicht hier.' },
 ]
 
+const DEVICES = {
+  phone: {
+    label: 'Am Handy',
+    icon: Smartphone,
+    steps: [
+      { t: 'Öffne die Instagram-App und geh auf dein Profil', d: 'Das ist dein kleines Profilbild unten rechts.' },
+      { t: 'Tippe oben rechts auf die drei Striche ☰', en: 'Menu' },
+      { t: 'Tippe auf „Kontenübersicht“', en: 'Accounts Center', d: 'Steht ganz oben. Bei manchen heißt es „Meta-Konto“.' },
+      ...COMMON,
+    ],
+    find: 'Die Datei landet in deinen Downloads. Auf dem iPhone findest du sie in der App „Dateien“ unter „Downloads“. Tippe hier einfach auf „Datei auswählen“ und dann auf „Durchsuchen“ bzw. „Dateien“.',
+  },
+  computer: {
+    label: 'Am Computer',
+    icon: Laptop,
+    steps: [
+      { t: 'Öffne instagram.com im Browser und melde dich an' },
+      { t: 'Klicke unten links auf „Mehr“ ☰ und dann auf „Einstellungen“', en: 'More → Settings' },
+      { t: 'Klicke auf „Kontenübersicht“', en: 'Accounts Center' },
+      ...COMMON,
+    ],
+    find: 'Die Datei liegt danach in deinem Ordner „Downloads“. Zieh sie einfach in das Feld hier oder klicke auf „Datei auswählen“.',
+  },
+} satisfies Record<string, { label: string; icon: typeof Smartphone; steps: Step[]; find: string }>
+
 export function Guide() {
-  const [open, setOpen] = useState(true)
+  const [device, setDevice] = useState<keyof typeof DEVICES>(() =>
+    typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'computer',
+  )
+  const d = DEVICES[device]
   return (
     <div className="mt-10">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between border-y border-white/10 py-5 text-left">
-        <span className="text-xl font-semibold tracking-tight">So bekommst du deine Instagram-Daten</span>
-        <ChevronDown className={`h-5 w-5 transition-transform duration-500 ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <ol className="mt-2">
-          {STEPS.map((s, i) => (
-            <Reveal as="li" key={i} delay={i * 0.04} y={12} className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-b border-white/5 py-4">
-              <span className="tabular font-grotesk text-sm text-pink">{String(i + 1).padStart(2, '0')}</span>
-              <div>
-                <div className="font-semibold">{s.t}</div>
-                <div className="font-grotesk text-xs text-paper/40">{s.en}</div>
-                {s.d && <p className="mt-1.5 text-sm leading-relaxed text-paper/60">{s.d}</p>}
-              </div>
-            </Reveal>
-          ))}
-        </ol>
-      )}
-      <p className="mt-6 text-sm leading-relaxed text-paper/50">
-        Tipp: Für das volle Erlebnis mindestens <b className="text-paper/80">Nachrichten, Follower und gefolgte Accounts, Likes, Kommentare, Stories, Beiträge</b> und <b className="text-paper/80">Gespeichert</b> auswählen. Fehlt etwas, lassen wir die passenden Slides einfach weg.
+      <h3 className="text-2xl font-semibold tracking-tight">So bekommst du deine Instagram-Daten</h3>
+      <p className="mt-2 leading-relaxed text-paper/70">Instagram gibt dir auf Wunsch eine Kopie deiner Daten. Das ist dein gutes Recht und kostenlos. Folge einfach diesen Schritten:</p>
+
+      <div className="mt-6 inline-flex rounded-full bg-white/5 p-1 ring-1 ring-white/10" role="tablist" aria-label="Gerät wählen">
+        {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((k) => {
+          const D = DEVICES[k]
+          return (
+            <button key={k} role="tab" aria-selected={device === k} onClick={() => setDevice(k)} className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-base font-semibold transition ${device === k ? 'bg-paper text-ink' : 'text-paper/75 hover:text-paper'}`}>
+              <D.icon className="h-4 w-4" /> {D.label}
+            </button>
+          )
+        })}
+      </div>
+
+      <ol className="mt-6" role="tabpanel">
+        {d.steps.map((s, i) => (
+          <li key={device + i} className="grid grid-cols-[2.75rem_1fr] gap-x-3 border-b border-white/10 py-4">
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-pink/15 font-grotesk text-sm font-semibold text-pink">{i + 1}</span>
+            <div>
+              <div className="text-[1.05rem] font-semibold leading-snug">{s.t}</div>
+              {s.en && <div className="font-grotesk text-xs text-paper/55">Auf Englisch: {s.en}</div>}
+              {s.d && <p className="mt-1.5 leading-relaxed text-paper/70">{s.d}</p>}
+            </div>
+          </li>
+        ))}
+        <li className="grid grid-cols-[2.75rem_1fr] gap-x-3 py-4">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-mint/20 font-grotesk text-sm font-semibold text-mint">✓</span>
+          <div>
+            <div className="text-[1.05rem] font-semibold">Datei hier hochladen</div>
+            <p className="mt-1.5 leading-relaxed text-paper/70">{d.find}</p>
+          </div>
+        </li>
+      </ol>
+
+      <div className="mt-6 grid gap-3 tab:grid-cols-2">
+        <Explain title="Was ist eine ZIP-Datei?">Ein „Paket“, in dem alle deine Daten stecken. Du musst es nicht öffnen oder entpacken. Lade es einfach so hoch, wie es ist.</Explain>
+        <Explain title="Mehrere Dateien bekommen?">Bei vielen Daten teilt Instagram den Export in mehrere Teile. Wähle einfach alle gleichzeitig aus.</Explain>
+      </div>
+      <p className="mt-6 text-sm leading-relaxed text-paper/65">
+        Tipp: Wenn Instagram fragt, welche Infos du willst, nimm am besten <b className="text-paper/90">alle</b>. Fehlt etwas, ist das nicht schlimm, dann zeigen wir die passenden Seiten einfach nicht.
       </p>
+    </div>
+  )
+}
+
+function Explain({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl bg-white/5 p-4 ring-1 ring-white/10">
+      <div className="font-semibold">{title}</div>
+      <p className="mt-1 text-sm leading-relaxed text-paper/70">{children}</p>
     </div>
   )
 }

@@ -243,7 +243,7 @@ export function PersonaSlide({ w }: P) {
               <div className="mt-[0.6cqh] h-[0.9cqw] rounded-full bg-paper/15">
                 <Grow pct={x.score} d={1.2 + i * 0.1} className={`h-full rounded-full ${i === 0 ? 'bg-paper' : 'bg-paper/50'}`} />
               </div>
-              <div className="mt-[0.4cqh] font-grotesk text-[2.4cqw] text-paper/50">{x.reason}</div>
+              <div className="mt-[0.4cqh] font-grotesk text-[2.8cqw] text-paper/65">{x.reason}</div>
             </Rise>
           ))}
         </div>

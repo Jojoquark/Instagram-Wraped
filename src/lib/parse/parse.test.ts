@@ -46,7 +46,7 @@ describe('entry helpers', () => {
     expect(ownerOf({ label_values: [{ label: 'Username', value: 'deep' }] })).toBe('deep')
   })
   it('classifies messages', () => {
-    expect(classifyMessage({ share: { link: 'https://www.instagram.com/reel/abc/' } }).k).toBe('reel')
+    expect(classifyMessage({ share: { link: 'https://www.instagram.com/reel/abc12/' } })).toMatchObject({ k: 'reel', rid: 'abc12' })
     expect(classifyMessage({ share: { link: 'https://www.instagram.com/p/abc/' } }).k).toBe('post')
     expect(classifyMessage({ content: 'Liked a message' }).k).toBe('like')
     expect(classifyMessage({ content: 'Replied to your story' }).k).toBe('story_reply')
@@ -79,6 +79,20 @@ describe('builder + analysis on demo export', () => {
     expect(w.personality.id).toBeTruthy()
     expect(w.totals.searches).toBeUndefined() // not in export → no artificial zero
     expect(w.followers!.unfollowed).toBeUndefined()
+  })
+
+  it('estimates reel watch time from the videos-watched log and a lower bound', () => {
+    const w = analyze(data, 2026)
+    const rt = w.reelTime!
+    expect(rt.rate!.value.windowDays).toBeLessThanOrEqual(12)
+    expect(rt.rate!.quality).toBe('estimated')
+    expect(rt.lowerBound!.value.reels).toBeGreaterThan(100)
+    expect(rt.best.basis).toBe('rate')
+    // the provable lower bound must not exceed the projection
+    expect(rt.lowerBound!.value.minutes).toBeLessThan(rt.rate!.value.minutes)
+    const manual = analyze(data, 2026, { secPerReel: 20, dailyMinutes: 60, reelShare: 0.5 }).reelTime!
+    expect(manual.best.basis).toBe('manual')
+    expect(manual.manual!.value.minutesPerDay).toBe(30)
   })
 })
 

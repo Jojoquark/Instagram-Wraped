@@ -74,6 +74,32 @@ export interface Award {
   meta: Meta
 }
 
+/** User-adjustable assumptions for the reel watch-time estimate. */
+export interface ReelPrefs {
+  /** assumed average seconds watched per reel */
+  secPerReel: number
+  /** the user's own daily Instagram minutes from screen time (optional) */
+  dailyMinutes?: number
+  /** share of Instagram time spent on reels, 0–1 (only used with dailyMinutes) */
+  reelShare: number
+}
+
+export const DEFAULT_REEL_PREFS: ReelPrefs = { secPerReel: 20, reelShare: 0.5 }
+
+export interface ReelTime {
+  prefs: ReelPrefs
+  /** days in the analysed period */
+  days: number
+  /** reels you provably touched (sent, liked, saved) × assumed duration */
+  lowerBound?: Stat<{ reels: number; minutes: number }>
+  /** rate from Instagram's short "videos watched" log, projected onto the period */
+  rate?: Stat<{ videos: number; windowDays: number; from: string; to: string; minutesPerDay: number; minutes: number }>
+  /** from the user's own screen-time input */
+  manual?: Stat<{ minutesPerDay: number; minutes: number }>
+  /** the most informative available value */
+  best: { minutes: number; basis: 'manual' | 'rate' | 'lower'; meta: Meta }
+}
+
 export interface Wrapped {
   year: number
   periodLabel: string
@@ -152,6 +178,7 @@ export interface Wrapped {
   creators?: { shared: Ranked[]; liked: Ranked[]; meta: Meta }
   emojis?: { top: Ranked[]; total: number; meta: Meta }
   music?: { artists: ArtistHit[]; genres: Ranked[]; scenes: Ranked[]; meta: Meta }
+  reelTime?: ReelTime
   personality: Personality
   awards: Award[]
   redFlags: { text: string; meta: Meta; /** names contained in text (for anonymization) */ names?: string[] }[]

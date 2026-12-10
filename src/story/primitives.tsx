@@ -71,7 +71,7 @@ export function Serif({ children, className = '' }: { children: ReactNode; class
 
 /** Small source note printed on every slide so screenshots stay honest. */
 export function Footnote({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`font-grotesk text-[2.4cqw] leading-snug opacity-60 ${className}`}>{children}</div>
+  return <div className={`font-grotesk text-[2.8cqw] leading-snug opacity-75 ${className}`}>{children}</div>
 }
 
 /** Generated cover art for artists without a licensed image: deterministic gradient + monogram. */

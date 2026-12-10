@@ -102,7 +102,7 @@ export function MonthsSlide({ w }: P) {
           {a.byMonth.map((v, i) => (
             <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-[1cqh]">
               <Grow vertical pct={v / max} d={0.3 + i * 0.05} className={`w-full rounded-t-[1.2cqw] ${i === pm ? 'bg-ink' : 'bg-ink/20'}`} />
-              <span className={`font-grotesk text-[2.3cqw] ${i === pm ? 'font-bold' : 'text-ink/60'}`}>{MONTHS_SHORT[i].slice(0, 1)}</span>
+              <span className={`font-grotesk text-[2.8cqw] ${i === pm ? 'font-bold' : 'text-ink/60'}`}>{MONTHS_SHORT[i].slice(0, 1)}</span>
             </div>
           ))}
         </div>
@@ -155,7 +155,7 @@ export function StreakSlide({ w }: P) {
               )
             })}
           </div>
-          <div className="mt-[1.4cqh] flex justify-between font-grotesk text-[2.4cqw] text-paper/50">
+          <div className="mt-[1.4cqh] flex justify-between font-grotesk text-[2.8cqw] text-paper/65">
             {['Jan', 'Apr', 'Jul', 'Okt', 'Dez'].map((m) => <span key={m}>{m}</span>)}
           </div>
           <Rise d={0.8} className="mt-[3cqh] text-[6cqw] font-semibold leading-tight tracking-tight">
@@ -293,9 +293,9 @@ export function FollowersSlide({ w }: P) {
               initial={s ? false : { x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 1.2, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
             />
             <div className="absolute inset-0 grid grid-cols-[1fr_0.75fr_1fr] items-center text-center text-paper">
-              <div><div className="display text-[7cqw]">{fmt(f.fans!.value)}</div><div className="text-[2.6cqw] leading-tight">folgen nur dir</div></div>
-              <div><div className="display text-[7.5cqw]">{fmt(f.mutual!.value)}</div><div className="text-[2.6cqw] leading-tight">gegenseitig</div></div>
-              <div><div className="display text-[7cqw]">{fmt(f.notFollowingBack!.value)}</div><div className="text-[2.6cqw] leading-tight">folgen nicht zurück</div></div>
+              <div><div className="display text-[7cqw]">{fmt(f.fans!.value)}</div><div className="text-[2.9cqw] leading-tight">folgen nur dir</div></div>
+              <div><div className="display text-[7.5cqw]">{fmt(f.mutual!.value)}</div><div className="text-[2.9cqw] leading-tight">gegenseitig</div></div>
+              <div><div className="display text-[7cqw]">{fmt(f.notFollowingBack!.value)}</div><div className="text-[2.9cqw] leading-tight">folgen nicht zurück</div></div>
             </div>
           </div>
         )}

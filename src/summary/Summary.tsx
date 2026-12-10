@@ -6,7 +6,8 @@ import { Wordmark } from '../components/Logo'
 import { QUALITY_HINT, QUALITY_LABEL, QualityBadge, QualityDot } from '../components/QualityBadge'
 import { Reveal } from '../components/Reveal'
 import { formatDay, MONTHS, MONTHS_SHORT, WEEKDAYS } from '../lib/analyze/analyze'
-import type { Meta, Quality, Stat, Wrapped } from '../lib/analyze/types'
+import type { Meta, Quality, ReelPrefs, Stat, Wrapped } from '../lib/analyze/types'
+import { ReelTimeCalc } from './ReelTimeCalc'
 import { anonText, buildAliaser, firstName, PrivacyContext } from '../lib/anonymize'
 import { EASE, fmt, pct } from '../lib/motion'
 import type { NExport } from '../lib/parse/types'
@@ -25,9 +26,11 @@ interface Props {
   onDelete: () => void
   saved: boolean
   onSave: () => Promise<void>
+  reelPrefs: ReelPrefs
+  onReelPrefs: (p: ReelPrefs) => void
 }
 
-export default function Summary({ w, data, years, year, onYear, onReplay, onHome, onDelete, saved, onSave }: Props) {
+export default function Summary({ w, data, years, year, onYear, onReplay, onHome, onDelete, saved, onSave, reelPrefs, onReelPrefs }: Props) {
   const [anon, setAnon] = useState(false)
   const [share, setShare] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -132,9 +135,16 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
             </Block>
           )}
 
+          {/* reel time */}
+          <div id="reelzeit" className="scroll-mt-20">
+            <Block n="03" title="Reel-Zeit">
+              <ReelTimeCalc w={w} prefs={reelPrefs} onPrefs={onReelPrefs} />
+            </Block>
+          </div>
+
           {/* rhythm */}
           {w.activity && (
-            <Block n="03" title="Rhythmus" aside={<QualityBadge meta={w.activity.total} />}>
+            <Block n="04" title="Rhythmus" aside={<QualityBadge meta={w.activity.total} />}>
               <div className="grid gap-14 lap:grid-cols-2">
                 <Chart title={`Aktivster Monat: ${MONTHS[w.activity.peakMonth.value]}`} values={w.activity.byMonth} labels={MONTHS_SHORT} highlight={w.activity.peakMonth.value} color="bg-sun" />
                 <Chart title={`Peak-Stunde: ${w.activity.peakHour.value}:00 Uhr`} values={w.activity.byHour} labels={w.activity.byHour.map((_, h) => (h % 6 === 0 ? `${h}h` : ''))} highlight={w.activity.peakHour.value} color="bg-sky" />
@@ -153,7 +163,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
 
           {/* followers */}
           {w.followers && (
-            <Block n="04" title="Follower">
+            <Block n="05" title="Follower">
               <div className="grid gap-x-10 tab:grid-cols-2 lap:grid-cols-4">
                 {([
                   ['Follower heute', w.followers.total],
@@ -175,7 +185,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
 
           {/* accounts & music */}
           {(w.creators || w.music || w.emojis) && (
-            <Block n="05" title="Accounts, Musik & Emojis">
+            <Block n="06" title="Accounts, Musik & Emojis">
               <div className="grid gap-14 lap:grid-cols-3">
                 {w.creators && (w.creators.shared.length > 0 || w.creators.liked.length > 0) && (
                   <RankList title={w.creators.shared.length ? 'In Chats geteilt' : 'Meiste Likes'} meta={w.creators.meta} items={(w.creators.shared.length ? w.creators.shared : w.creators.liked).map((x) => ({ name: n('@' + x.name), count: x.count }))} />
@@ -190,7 +200,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
 
           {/* red flags */}
           {w.redFlags.length > 0 && (
-            <Block n="06" title="Red Flags 🚩">
+            <Block n="07" title="Red Flags 🚩">
               <ol className="grid gap-x-10 tab:grid-cols-2">
                 {w.redFlags.map((f, i) => (
                   <Reveal as="li" key={i} className="flex items-start justify-between gap-6 border-t border-white/10 py-6">
@@ -203,7 +213,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
           )}
 
           {/* data quality */}
-          <Block n="07" title="Datenqualität & Quellen">
+          <Block n="08" title="Datenqualität & Quellen">
             <div className="grid gap-14 lap:grid-cols-[1fr_1.4fr]">
               <div>
                 <p className="leading-relaxed text-paper/60">Jede Zahl hat eine Quelle. Wir unterscheiden vier Stufen und lassen Statistiken weg, statt sie zu erfinden.</p>
@@ -215,7 +225,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
                     </li>
                   ))}
                 </ul>
-                <p className="mt-6 font-grotesk text-xs text-paper/40">{data.fileCount} Dateien ausgewertet{data.warnings.length ? ` · ${data.warnings.length} übersprungen` : ''}. Uhrzeiten in der Zeitzone dieses Geräts.</p>
+                <p className="mt-6 font-grotesk text-xs text-paper/55">{data.fileCount} Dateien ausgewertet{data.warnings.length ? ` · ${data.warnings.length} übersprungen` : ''}. Uhrzeiten in der Zeitzone dieses Geräts.</p>
               </div>
               <ul>
                 {w.availability.map((a) => (
@@ -308,7 +318,7 @@ function Chart({ title, values, labels, highlight, color }: { title: string; val
               transition={{ duration: 1.1, delay: i * 0.02, ease: EASE }}
               title={`${labels[i] || i}: ${fmt(v)}`}
             />
-            <span className="h-4 text-center font-grotesk text-[10px] text-paper/40">{labels[i]}</span>
+            <span className="h-4 text-center font-grotesk text-[10px] text-paper/55">{labels[i]}</span>
           </div>
         ))}
       </div>
@@ -327,15 +337,15 @@ function RankList({ title, items, meta, note, big }: { title: string; items: { n
         {items.slice(0, 8).map((x, i) => (
           <li key={x.name + i} className="flex items-baseline justify-between gap-4 border-t border-white/10 py-3">
             <span className="flex min-w-0 items-baseline gap-3">
-              <span className="tabular w-5 font-grotesk text-xs text-paper/40">{i + 1}</span>
+              <span className="tabular w-5 font-grotesk text-xs text-paper/55">{i + 1}</span>
               <span className={`truncate ${big ? 'text-2xl' : 'font-medium'}`}>{x.name}</span>
-              {x.sub && <span className="hidden truncate text-xs text-paper/40 tab:inline">{x.sub}</span>}
+              {x.sub && <span className="hidden truncate text-xs text-paper/55 tab:inline">{x.sub}</span>}
             </span>
             <span className="tabular font-grotesk text-sm text-paper/60">{x.count > 0 ? fmt(x.count) : '–'}</span>
           </li>
         ))}
       </ol>
-      {note && <p className="mt-3 text-xs text-paper/40">{note}</p>}
+      {note && <p className="mt-3 text-xs text-paper/55">{note}</p>}
     </Reveal>
   )
 }
@@ -347,13 +357,13 @@ function People({ w }: { w: Wrapped }) {
     <PrivacyContext.Consumer>
       {({ n }) => (
         <div>
-          <div className="hidden grid-cols-[2rem_1.4fr_2fr_repeat(3,5.5rem)] gap-4 pb-3 font-grotesk text-xs uppercase tracking-[0.12em] text-paper/40 lap:grid">
+          <div className="hidden grid-cols-[2rem_1.4fr_2fr_repeat(3,5.5rem)] gap-4 pb-3 font-grotesk text-xs uppercase tracking-[0.12em] text-paper/55 lap:grid">
             <span>#</span><span>Person</span><span>Gesendet / Empfangen</span><span className="text-right">Gesamt</span><span className="text-right">Reels</span><span className="text-right">Nachts</span>
           </div>
           <ol>
             {contacts.map((c, i) => (
               <Reveal as="li" key={c.name} delay={i * 0.03} className="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-2 border-t border-white/10 py-4 lap:grid-cols-[2rem_1.4fr_2fr_repeat(3,5.5rem)]">
-                <span className="tabular font-grotesk text-sm text-paper/40">{i + 1}</span>
+                <span className="tabular font-grotesk text-sm text-paper/55">{i + 1}</span>
                 <span className="truncate text-lg font-semibold tracking-tight">{i < 3 ? n(c.name) : firstName(n(c.name))}</span>
                 <span className="tabular text-right font-grotesk lap:order-last lap:hidden">{fmt(c.total)}</span>
                 <div className="col-span-3 flex h-2 overflow-hidden rounded-full bg-white/5 lap:col-span-1" style={{ width: `${Math.max(12, (c.total / max) * 100)}%` }} title={`${fmt(c.sent)} gesendet · ${fmt(c.received)} empfangen`}>

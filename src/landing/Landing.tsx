@@ -45,6 +45,7 @@ export function Landing({ onReady, saved, onOpenSaved, onDeleteSaved }: Props) {
       <StoryRail slides={['totals', 'reels', 'months', 'streak', 'music', 'flags', 'card'].map(pick)} onDemo={() => onReady(demo.d)} />
       <Privacy />
       <ImportSection onReady={onReady} />
+      <Help />
       <Footer />
     </div>
   )
@@ -59,6 +60,7 @@ function Nav() {
         <nav className="flex items-center gap-1 rounded-full bg-ink/40 p-1 text-sm backdrop-blur-md">
           <a href="#how" className="hidden rounded-full px-4 py-2 text-paper/70 transition hover:text-paper tab:block">So geht&apos;s</a>
           <a href="#privacy" className="hidden rounded-full px-4 py-2 text-paper/70 transition hover:text-paper tab:block">Datenschutz</a>
+          <a href="#hilfe" className="rounded-full px-4 py-2 text-paper/70 transition hover:text-paper">Hilfe</a>
           <button onClick={scrollToImport} className="rounded-full bg-paper px-4 py-2 font-semibold text-ink transition hover:bg-white">Starten</button>
         </nav>
       </div>
@@ -150,7 +152,7 @@ function Hero({ year, previews, onDemo, saved, onOpenSaved, onDeleteSaved }: { y
           </motion.div>
         </div>
       </div>
-      <button onClick={() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' })} aria-label="Weiter scrollen" className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 text-paper/40 transition hover:text-paper lap:block">
+      <button onClick={() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' })} aria-label="Weiter scrollen" className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 text-paper/55 transition hover:text-paper lap:block">
         <ArrowDown className="h-5 w-5 animate-bounce" />
       </button>
     </section>
@@ -258,7 +260,7 @@ function Expect({ w }: { w: Wrapped }) {
             <Stat key={x.s} className={x.cls} value={x.v} suffix={x.suffix} label={x.l} sub={x.s} color={x.color} big={x.big} />
           ))}
         </div>
-        <Reveal className="mt-16 max-w-xl font-grotesk text-sm text-ink/50">Beispielwerte aus den Demo-Daten mit erfundenen Personen. Jede Statistik zeigt dir später, woher sie kommt und wie genau sie ist: exakt, abgeleitet oder geschätzt.</Reveal>
+        <Reveal className="mt-16 max-w-xl font-grotesk text-sm text-ink/60">Beispielwerte aus den Demo-Daten mit erfundenen Personen. Jede Statistik zeigt dir später, woher sie kommt und wie genau sie ist: exakt, abgeleitet oder geschätzt.</Reveal>
       </div>
     </section>
   )
@@ -301,8 +303,8 @@ function StoryRail({ slides, onDemo }: { slides: ReturnType<typeof buildSlides>;
 /* -------------------------------- privacy -------------------------------- */
 function Privacy() {
   const points = [
-    { i: Cpu, t: 'Verarbeitung im Browser', d: 'Entpacken und Auswerten passieren in einem Web Worker auf deinem Gerät. Es gibt keinen Server, der deine Daten sehen könnte.' },
-    { i: WifiOff, t: 'Keine Uploads, kein Tracking', d: 'Keine Analytics, keine Cookies, keine externen Schriften oder Bilder. Eine strenge Content-Security-Policy blockiert jede Verbindung nach außen.' },
+    { i: Cpu, t: 'Verarbeitung im Browser', d: 'Deine Datei wird direkt auf deinem Handy oder Computer ausgewertet. Es gibt keinen Server, der deine Daten sehen könnte.' },
+    { i: WifiOff, t: 'Keine Uploads, kein Tracking', d: 'Keine Werbung, keine Cookies, keine Zähler. Die Seite ist technisch so eingestellt, dass sie gar nichts nach außen schicken kann.' },
     { i: EyeOff, t: 'Keine Nachrichtentexte', d: 'Gelesen werden Zeitpunkte, Absender:innen und Nachrichtentypen. Was ihr euch geschrieben habt, wird weder gespeichert noch angezeigt.' },
     { i: Trash2, t: 'Volle Kontrolle', d: 'Standardmäßig wird nichts gespeichert. Speichern auf dem Gerät ist optional und mit einem Klick wieder gelöscht.' },
   ]
@@ -342,6 +344,43 @@ function ImportSection({ onReady }: { onReady: Props['onReady'] }) {
         <div className="order-1 lap:sticky lap:top-28 lap:order-2 lap:self-start">
           <SectionHead n="05" kicker="Datenimport" title={['Los geht’s.']} className="mb-10 lap:hidden" />
           <Importer onReady={onReady} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ---------------------------------- help --------------------------------- */
+const FAQ: { q: string; a: string }[] = [
+  { q: 'Ist das sicher? Bekommt jemand meine Nachrichten zu sehen?', a: 'Nein. Deine Datei wird nur auf deinem eigenen Gerät gelesen und nirgendwohin geschickt. Nachrichtentexte werden nicht einmal gespeichert, wir zählen nur, wann und mit wem du geschrieben hast.' },
+  { q: 'Muss ich mich anmelden oder mein Instagram-Passwort eingeben?', a: 'Nein, niemals. Hier gibt es kein Login. Dein Passwort gibst du nur bei Instagram selbst ein, wenn du dort den Export herunterlädst.' },
+  { q: 'Wie lange dauert es, bis ich meine Daten bekomme?', a: 'Das entscheidet Instagram. Oft sind es Minuten bis wenige Stunden, bei großen Konten auch mal ein paar Tage. Du bekommst eine E-Mail, sobald alles bereit ist.' },
+  { q: 'Ich finde die E-Mail von Instagram nicht.', a: 'Schau im Spam-Ordner nach. Du kannst auch einfach in der Instagram-App wieder zu „Deine Informationen exportieren“ gehen. Dort steht der fertige Export mit einem „Herunterladen“-Knopf.' },
+  { q: 'Wo ist die Datei auf meinem iPhone?', a: 'In der App „Dateien“ unter „Downloads“. Wenn du hier auf „Datei auswählen“ tippst, öffnet sich genau diese App. Tippe dort einfach auf die ZIP-Datei.' },
+  { q: 'Es kommt eine Fehlermeldung „HTML-Format“.', a: 'Dann hast du beim Export „HTML“ statt „JSON“ gewählt. Fordere den Export einfach noch einmal an und wähle bei „Format“ JSON. Das ist der einzige Fehler, der einen neuen Export braucht.' },
+  { q: 'Manche Seiten fehlen in meinem Wrapped.', a: 'Wenn eine Datenart nicht im Export ist (z. B. weil du sie nicht ausgewählt hast), lassen wir die Seite einfach weg, statt dir falsche Zahlen zu zeigen.' },
+  { q: 'Woher weißt du, wie lange ich Reels geschaut habe?', a: 'Das ist eine Schätzung. Instagram speichert nicht, wie lange du schaust. Wir zählen die Reels, mit denen du etwas gemacht hast, und rechnen hoch. Wenn du deine Bildschirmzeit kennst, kannst du die Schätzung in der Übersicht genauer machen.' },
+  { q: 'Wie lösche ich alles wieder?', a: 'Wenn du nicht „Auf diesem Gerät merken“ angehakt hast, ist alles weg, sobald du die Seite schließt. Sonst tippst du in der Übersicht auf „Alle Daten löschen“.' },
+]
+
+function Help() {
+  return (
+    <section id="hilfe" className="relative scroll-mt-20 border-t border-white/10 py-section">
+      <div className="mx-auto grid max-w-[110rem] gap-12 px-gutter lap:grid-cols-[1fr_1.4fr]">
+        <div>
+          <SectionHead n="06" kicker="Hilfe" title={['Fragen?', <span key="x" className="editorial font-normal text-sky">Kein Problem.</span>]} />
+          <p className="mt-6 max-w-md text-lg leading-relaxed text-paper/65">Du musst kein Technik-Profi sein. Hier sind die Antworten auf die häufigsten Fragen.</p>
+        </div>
+        <div className="divide-y divide-white/10 border-y border-white/10">
+          {FAQ.map((f) => (
+            <details key={f.q} className="group py-1">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-4 text-[1.05rem] font-semibold leading-snug [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/5 text-xl text-paper/70 transition group-open:rotate-45" aria-hidden>+</span>
+              </summary>
+              <p className="pb-5 pr-12 leading-relaxed text-paper/70">{f.a}</p>
+            </details>
+          ))}
         </div>
       </div>
     </section>

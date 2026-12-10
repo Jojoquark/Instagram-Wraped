@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import type { Meta, Wrapped } from '../lib/analyze/types'
 import { AwardsSlide, CardSlide, CreatorsSlide, EmojiSlide, FlagsSlide, MusicSlide, OutroSlide, PersonaSlide, pickAwards } from './slides/fun'
 import { IntroSlide, MessagesSlide, ReelsSlide, SpouseSlide, Top5Slide, TotalsSlide } from './slides/people'
+import { ReelTimeSlide } from './slides/reeltime'
 import { ClockSlide, FollowersSlide, MarathonSlide, MonthsSlide, StoriesSlide, StreakSlide } from './slides/time'
 
 export interface SlideDef {
@@ -23,7 +24,7 @@ export interface SlideDef {
  */
 export function buildSlides(w: Wrapped): SlideDef[] {
   const s: SlideDef[] = []
-  const add = (d: Omit<SlideDef, 'duration'> & { duration?: number }) => s.push({ duration: 7000, ...d })
+  const add = (d: Omit<SlideDef, 'duration'> & { duration?: number }) => s.push({ duration: 8500, ...d })
   const dms = w.dms
   const t = w.totals
 
@@ -44,6 +45,10 @@ export function buildSlides(w: Wrapped): SlideDef[] {
 
   if (dms && dms.reelsReceived.value + dms.reelsSent.value >= 5)
     add({ id: 'reels', label: 'Reels', tone: 'dark', particles: [], render: () => <ReelsSlide w={w} />, meta: [dms.reelsReceived, dms.reelsSent] })
+
+  const rt = w.reelTime
+  if (rt && rt.best.minutes >= 10)
+    add({ id: 'reeltime', label: 'Reel-Zeit', tone: 'light', particles: [], duration: 10000, render: () => <ReelTimeSlide w={w} />, meta: [rt.best.meta] })
 
   if (w.activity)
     add({ id: 'clock', label: 'Uhrzeit', tone: 'light', particles: ['#ffffff', '#4d7cff'], render: () => <ClockSlide w={w} />, meta: [w.activity.peakHour, ...(dms ? [dms.nightShare] : [])] })

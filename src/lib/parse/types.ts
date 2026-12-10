@@ -28,6 +28,8 @@ export interface NMessage {
   e?: string[]
   /** music hints: lowercase caption/link snippet, max 160 chars, only for shares */
   h?: string
+  /** reel shortcode for shared reels (deduplication only) */
+  rid?: string
 }
 
 export interface NThread {
@@ -45,6 +47,8 @@ export interface NTimedOwner {
   t: number
   /** account the interaction refers to (username), if exported */
   u?: string
+  /** reel shortcode when the entry links to a reel */
+  rid?: string
 }
 
 export interface NExport {

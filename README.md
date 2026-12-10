@@ -7,6 +7,8 @@
 - Rankings, Awards („Instagram-Ehepartner“, „Reel-Lieferant:in“, „3-Uhr-nachts-Chat“ …), Red Flags, Persönlichkeitstyp, Musik-Signale
 - Jede Zahl mit Qualitätsstufe: **Exakt · Abgeleitet · Geschätzt · Nicht verfügbar**, inklusive Quelle, Methode, Zeitraum und Einschränkungen
 - Teilen als 1080×1920-PNG (Instagram-Story-Format), einzeln, als Zusammenfassung oder alle als ZIP, optional anonymisiert
+- **Reel-Zeit**: ungefähre Stunden, die du Reels geschaut hast (Schätzung, siehe unten), in der Übersicht mit eigener Bildschirmzeit verfeinerbar
+- Auch für Nicht-Techniker: Schritt-für-Schritt-Anleitung für Handy und Computer, Hilfe/FAQ, Erklärung der Story-Bedienung beim ersten Start, keine Fachbegriffe
 - Demo-Modus mit erfundenen Personen
 
 ## Datenschutz
@@ -67,9 +69,19 @@ Einmalig einrichten: **Settings → Pages → Build and deployment → Source: G
 
 Die App nutzt relative Pfade (`base: './'`) und hat keine Client-Routen. Sie funktioniert deshalb unter `https://<user>.github.io/<repo>/` ohne 404-Workaround.
 
+## Reel-Zeit (Schätzung)
+
+Instagram speichert im Export nicht, wie lange du Reels schaust. Die App rechnet deshalb transparent mit drei Methoden und zeigt die beste verfügbare:
+
+1. **Eigene Bildschirmzeit** (wenn angegeben): Minuten Instagram pro Tag × Reel-Anteil × Tage im Zeitraum.
+2. **Hochrechnung**: `ads_information/ads_and_topics/videos_watched.json` enthält meist nur die letzten Tage. Videos pro Tag × Ø Sekunden pro Reel (Standard 20 s, einstellbar) × Tage im Zeitraum.
+3. **Untergrenze**: verschiedene Reels, die du verschickt, geliked oder gespeichert hast, × Ø Sekunden pro Reel.
+
+Alle Werte sind als **Geschätzt** markiert. Eingaben bleiben im Browser (`localStorage`) und werden mit „Alle Daten löschen“ entfernt.
+
 ## Grenzen der Daten
 
-Instagram exportiert **keinen** vollständigen Wiedergabeverlauf angesehener Reels, keine Bildschirmzeit und keine Reichweiten eigener Beiträge. Follower-Verläufe sind nur aus aktuellen Followern rekonstruierbar. Diese Werte erfindet die App nicht. Was fehlt, wird als „Nicht verfügbar“ ausgewiesen oder weggelassen. Musik-Statistiken beruhen auf Instagram-Interaktionen und sind keine Hördaten.
+Instagram exportiert **keinen** vollständigen Wiedergabeverlauf angesehener Reels (die Reel-Zeit ist deshalb immer eine Schätzung), keine Bildschirmzeit und keine Reichweiten eigener Beiträge. Follower-Verläufe sind nur aus aktuellen Followern rekonstruierbar. Diese Werte erfindet die App nicht. Was fehlt, wird als „Nicht verfügbar“ ausgewiesen oder weggelassen. Musik-Statistiken beruhen auf Instagram-Interaktionen und sind keine Hördaten.
 
 ---
 

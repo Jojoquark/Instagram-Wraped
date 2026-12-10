@@ -92,19 +92,20 @@ export function Importer({ onReady }: { onReady: (d: NExport, year?: number, rem
               <div className={`relative grid h-16 w-16 place-items-center rounded-full bg-paper text-ink transition duration-500 ${drag ? 'scale-110' : 'group-hover:-translate-y-1'}`}>
                 <Upload className="h-6 w-6" />
               </div>
-              <h3 className="relative mt-6 text-2xl font-semibold tracking-tight tab:text-3xl">ZIP hier ablegen</h3>
-              <p className="relative mt-2 max-w-sm text-paper/60">Du musst nichts entpacken. Mehrteilige Exporte? Einfach alle Teile gleichzeitig auswählen.</p>
+              <h3 className="relative mt-6 text-2xl font-semibold tracking-tight tab:text-3xl">Instagram-Datei hier ablegen</h3>
+              <p className="relative mt-2 max-w-sm text-paper/60">Die ZIP-Datei von Instagram, so wie sie ist. Du musst nichts entpacken. Mehrere Teile? Einfach alle gleichzeitig auswählen.</p>
               <div className="relative mt-7 flex flex-wrap justify-center gap-3">
                 <button onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-full bg-paper px-6 py-3.5 font-semibold text-ink transition hover:bg-white active:scale-[0.98]">
                   <FileArchive className="h-4 w-4" /> Datei auswählen
                 </button>
-                <button onClick={() => dirRef.current?.click()} className="inline-flex items-center gap-2 rounded-full px-5 py-3.5 text-paper/80 ring-1 ring-white/15 transition hover:bg-white/5 hover:text-paper">
-                  <FolderOpen className="h-4 w-4" /> Entpackten Ordner wählen
-                </button>
+                
               </div>
               <input ref={fileRef} type="file" accept=".zip,application/zip,application/x-zip-compressed,.json" multiple hidden onChange={(e) => { fromList(e.target.files); e.target.value = '' }} />
               <input ref={dirRef} type="file" hidden multiple {...({ webkitdirectory: '' } as object)} onChange={(e) => { fromList(e.target.files); e.target.value = '' }} />
-              <p className="relative mt-6 font-grotesk text-xs text-paper/40">Wird nur in diesem Browser-Tab gelesen. Nichts wird hochgeladen.</p>
+              <p className="relative mt-6 max-w-sm text-sm text-paper/60">Deine Datei bleibt auf deinem Gerät. Nichts wird hochgeladen.</p>
+              <button onClick={() => dirRef.current?.click()} className="relative mt-3 inline-flex items-center gap-1.5 text-xs text-paper/55 underline-offset-4 hover:text-paper hover:underline">
+                <FolderOpen className="h-3.5 w-3.5" /> Schon entpackt? Ordner wählen
+              </button>
             </div>
             <button onClick={() => onReady(buildDemo())} className="mt-4 w-full rounded-full py-3 text-sm text-paper/60 transition hover:text-paper">
               Noch keinen Export? <span className="underline decoration-pink decoration-2 underline-offset-4">Mit Demo-Daten ausprobieren →</span>
@@ -119,14 +120,15 @@ export function Importer({ onReady }: { onReady: (d: NExport, year?: number, rem
               <span className="truncate font-grotesk text-sm">{state.names.join(', ')}</span>
             </div>
             <div>
-              <div className="display tabular text-7xl tab:text-8xl" aria-live="polite">{Math.round(state.p.pct * 100)}<span className="text-paper/40">%</span></div>
+              <div className="display tabular text-7xl tab:text-8xl" aria-live="polite">{Math.round(state.p.pct * 100)}<span className="text-paper/55">%</span></div>
               <div className="mt-6 h-1 w-full overflow-hidden rounded-full bg-white/10">
                 <motion.div className="h-full rounded-full bg-gradient-to-r from-sun via-pink to-violet" animate={{ width: `${Math.max(2, state.p.pct * 100)}%` }} transition={{ ease: 'easeOut', duration: 0.3 }} />
               </div>
-              <div className="mt-3 flex items-center justify-between gap-4 text-sm text-paper/50">
-                <span className="truncate">{state.p.phase === 'finishing' ? 'Werte deine Daten aus …' : state.p.detail}</span>
+              <div className="mt-3 flex items-center justify-between gap-4 text-sm text-paper/65">
+                <span className="truncate">{state.p.phase === 'finishing' ? 'Fast fertig: werte deine Daten aus …' : state.p.detail}</span>
                 <button onClick={() => cancelRef.current()} className="shrink-0 underline-offset-4 hover:text-paper hover:underline">Abbrechen</button>
               </div>
+              <p className="mt-4 text-sm text-paper/55">Bei großen Exporten kann das ein bis zwei Minuten dauern. Lass diese Seite bitte so lange offen.</p>
             </div>
           </motion.div>
         )}
@@ -141,7 +143,7 @@ export function Importer({ onReady }: { onReady: (d: NExport, year?: number, rem
             <YearPicker data={state.data} year={year} setYear={setYear} />
             <label className="mt-6 flex cursor-pointer items-start gap-3 text-sm text-paper/70">
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 h-4 w-4 accent-pink" />
-              <span>Auf diesem Gerät merken <span className="text-paper/40">(lokal im Browser gespeichert, ohne Nachrichtentexte und Medien, jederzeit löschbar)</span></span>
+              <span>Auf diesem Gerät merken <span className="text-paper/55">(lokal im Browser gespeichert, ohne Nachrichtentexte und Medien, jederzeit löschbar)</span></span>
             </label>
             <div className="mt-7 flex flex-wrap gap-3">
               <button onClick={() => onReady(state.data, year ?? undefined, remember)} className="group inline-flex items-center gap-3 rounded-full bg-paper px-7 py-4 font-semibold text-ink transition hover:bg-white active:scale-[0.98]">
@@ -187,7 +189,7 @@ function Found({ data }: { data: NExport }) {
           </li>
         ))}
         {missing.map((k) => (
-          <li key={k} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-paper/40 ring-1 ring-white/10" title="Nicht im Export enthalten – die zugehörigen Slides werden ausgelassen.">
+          <li key={k} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-paper/55 ring-1 ring-white/10" title="Nicht im Export enthalten – die zugehörigen Slides werden ausgelassen.">
             <span className="h-1.5 w-1.5 rounded-full bg-mute" /> {SECTION_LABELS[k]} fehlt
           </li>
         ))}

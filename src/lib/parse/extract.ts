@@ -98,13 +98,38 @@ function clean(s: string) {
   return fixText(s).trim().replace(/^@/, '').toLowerCase()
 }
 
+const REEL_ID_RE = /instagram\.com\/(?:share\/)?reels?\/([A-Za-z0-9_-]{5,})/i
+
+/** Shortcode of a reel link, e.g. https://www.instagram.com/reel/AbC123/ → AbC123 */
+export function reelId(link: unknown): string | undefined {
+  return typeof link === 'string' ? link.match(REEL_ID_RE)?.[1] : undefined
+}
+
+/** First link found in an entry, across the known export shapes. */
+export function hrefOf(e: J): string | undefined {
+  if (!e || typeof e !== 'object') return undefined
+  if (typeof e.href === 'string') return e.href
+  for (const x of Array.isArray(e.string_list_data) ? e.string_list_data : []) if (typeof x?.href === 'string') return x.href
+  if (e.string_map_data && typeof e.string_map_data === 'object')
+    for (const v of Object.values<J>(e.string_map_data)) if (typeof v?.href === 'string') return v.href
+  for (const lv of Array.isArray(e.label_values) ? e.label_values : []) {
+    if (typeof lv?.href === 'string') return lv.href
+    if (typeof lv?.value === 'string' && /^https?:\/\//.test(lv.value)) return lv.value
+  }
+  return undefined
+}
+
 export function timedOwners(json: J): NTimedOwner[] {
   const out: NTimedOwner[] = []
   for (const e of entriesOf(json)) {
     const t = tsOf(e)
     if (!t) continue
+    const x: NTimedOwner = { t }
     const u = ownerOf(e)
-    out.push(u ? { t, u } : { t })
+    if (u) x.u = u
+    const rid = reelId(hrefOf(e))
+    if (rid) x.rid = rid
+    out.push(x)
   }
   return out
 }
@@ -126,7 +151,7 @@ const LIKE_RE = /^(liked a message|.{0,60} liked a message|reacted .{1,16} to yo
 const STORY_RE = /(replied to (your|their) story|reacted .{0,16}to (your|their) story|mentioned (you|.{1,40}) in (their|your) story|auf deine story geantwortet|auf ihre story geantwortet)/i
 const CALL_RE = /(started (a|an) (video|audio) (chat|call)|(video|audio) (chat|call) ended|missed (a|an) (video|audio) (chat|call))/i
 
-export function classifyMessage(m: J): { k: MsgKind; o?: string; h?: string } {
+export function classifyMessage(m: J): { k: MsgKind; o?: string; h?: string; rid?: string } {
   const content = typeof m.content === 'string' ? fixText(m.content) : ''
   const share = m.share
   if (share && typeof share === 'object') {
@@ -139,7 +164,7 @@ export function classifyMessage(m: J): { k: MsgKind; o?: string; h?: string } {
     else if (/instagram\.com\/(p|share\/p)\//i.test(link)) k = 'post'
     else if (/instagram\.com\/stories\//i.test(link)) k = 'story_share'
     else if (!link && (text || o)) k = 'post'
-    return { k, o, h }
+    return { k, o, h, rid: k === 'reel' ? reelId(link) : undefined }
   }
   if (STORY_RE.test(content)) return { k: 'story_reply' }
   if (LIKE_RE.test(content.trim())) return { k: 'like' }
@@ -164,9 +189,10 @@ export function parseThreadFile(json: J, id: string, isRequest: boolean): NThrea
     const t = toMs(m?.timestamp_ms ?? m?.timestamp)
     if (!t) continue
     const s = fixText(m.sender_name)
-    const { k, o, h } = classifyMessage(m)
+    const { k, o, h, rid } = classifyMessage(m)
     const msg: NMessage = { t, s, k }
     if (o) msg.o = o
+    if (rid) msg.rid = rid
     if (h) msg.h = h
     if (k === 'text') {
       const e = extractEmojis(fixText(m.content))

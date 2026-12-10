@@ -1,6 +1,6 @@
 import { Unzip, UnzipInflate, unzipSync } from 'fflate'
 import { ExportBuilder, isHtmlExportPath, routeFile } from './extract'
-import type { NExport } from './types'
+import { SECTION_LABELS, type NExport } from './types'
 
 export interface InputFile {
   file: Blob & { name: string; size: number }
@@ -59,11 +59,11 @@ export async function ingest(inputs: InputFile[], onProgress: (p: Progress) => v
     const name = input.file.name.toLowerCase()
     if (name.endsWith('.zip')) {
       try {
-        await streamZip(input, (p, extra) => report(`Lese ${shortPath(p)}`, extra), handleJson, () => htmlSeen++)
+        await streamZip(input, (p, extra) => report(friendly(p), extra), handleJson, () => htmlSeen++)
       } catch (e) {
         // Fallback for archives the streaming reader cannot handle (e.g. some ZIP64 layouts)
         if (input.file.size > 1.8 * 1024 ** 3) throw new Error(`„${input.file.name}“ konnte nicht entpackt werden: ${(e as Error).message}`)
-        report('Alternative Entpack-Methode …', 0, true)
+        report('Versuche es auf anderem Weg …', 0, true)
         const buf = new Uint8Array(await input.file.arrayBuffer())
         const files = unzipSync(buf, {
           filter: (f) => {
@@ -82,7 +82,7 @@ export async function ingest(inputs: InputFile[], onProgress: (p: Progress) => v
       htmlSeen++
     }
     doneBytes += input.file.size
-    report(`${input.file.name} gelesen`, 0, true)
+    report('Datei gelesen', 0, true)
   }
 
   onProgress({ phase: 'finishing', pct: 0.99, detail: 'Werte aus' })
@@ -137,4 +137,12 @@ async function streamZip(
     onFileProgress(input.path, read)
   }
   if (failure) throw failure
+}
+
+/** Plain-language progress text instead of file paths. */
+function friendly(path: string): string {
+  const r = routeFile(path)
+  if (!r) return 'Durchsuche dein Paket …'
+  if (r.kind === 'thread') return 'Lese deine Chats …'
+  return `Lese ${SECTION_LABELS[r.key]} …`
 }

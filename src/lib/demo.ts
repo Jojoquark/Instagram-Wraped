@@ -152,7 +152,8 @@ export function demoRawFiles(year = new Date().getFullYear()): Record<string, un
     likes_media_likes: Array.from({ length: 2600 }, () => {
       const o = likeOwners[Math.floor(r() * r() * likeOwners.length)]
       const t = seasonal()
-      return { title: o, string_list_data: [{ href: `https://www.instagram.com/p/${Math.floor(r() * 1e9).toString(36)}/`, value: '👍', timestamp: Math.round(t / 1000) }] }
+      const kind = r() < 0.45 ? 'reel' : 'p'
+      return { title: o, string_list_data: [{ href: `https://www.instagram.com/${kind}/${Math.floor(r() * 1e12).toString(36)}/`, value: '👍', timestamp: Math.round(t / 1000) }] }
     }),
   }
   files[root + 'your_instagram_activity/saved/saved_posts.json'] = {
@@ -167,6 +168,13 @@ export function demoRawFiles(year = new Date().getFullYear()): Record<string, un
   }
   files[root + 'your_instagram_activity/story_interactions/polls.json'] = {
     story_activities_polls: Array.from({ length: 48 }, () => ({ title: storyOwners[Math.floor(r() * storyOwners.length)], string_list_data: [{ timestamp: Math.round(seasonal() / 1000) }] })),
+  }
+
+  // ---- short "videos watched" log (Instagram only keeps a few days)
+  files[root + 'ads_information/ads_and_topics/videos_watched.json'] = {
+    impressions_history_videos_watched: Array.from({ length: 1320 }, () => ({
+      string_map_data: { Author: { value: CREATORS[Math.floor(r() * CREATORS.length)] }, Time: { timestamp: Math.round((end - r() * 12 * 86_400_000) / 1000) } },
+    })),
   }
 
   // ---- own content

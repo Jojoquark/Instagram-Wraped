@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { analyze, availableYears, defaultYear } from './lib/analyze/analyze'
+import { DEFAULT_REEL_PREFS, type ReelPrefs } from './lib/analyze/types'
 import type { NExport } from './lib/parse/types'
 import { deleteLocal, loadLocal, saveLocal } from './lib/storage'
 import { Landing } from './landing/Landing'
@@ -15,12 +16,20 @@ export default function App() {
   const [year, setYear] = useState<number>(new Date().getFullYear())
   const [view, setView] = useState<View>('landing')
   const [saved, setSaved] = useState<{ savedAt: number } | null>(null)
+  // only three numbers (assumptions / own screen time) – kept in localStorage, deleted with all data
+  const [reelPrefs, setReelPrefs] = useState<ReelPrefs>(() => {
+    try { return { ...DEFAULT_REEL_PREFS, ...JSON.parse(localStorage.getItem('iw-reel-prefs') ?? '{}') } } catch { return DEFAULT_REEL_PREFS }
+  })
+  const updateReelPrefs = useCallback((p: ReelPrefs) => {
+    setReelPrefs(p)
+    try { localStorage.setItem('iw-reel-prefs', JSON.stringify(p)) } catch { /* private mode */ }
+  }, [])
 
   useEffect(() => {
     loadLocal().then((s) => s && setSaved({ savedAt: s.savedAt }))
   }, [])
 
-  const wrapped = useMemo(() => (data ? analyze(data, year) : null), [data, year])
+  const wrapped = useMemo(() => (data ? analyze(data, year, reelPrefs) : null), [data, year, reelPrefs])
   const years = useMemo(() => (data ? availableYears(data) : []), [data])
 
   const start = useCallback(async (d: NExport, y?: number, remember = false) => {
@@ -41,6 +50,8 @@ export default function App() {
 
   const wipe = useCallback(async () => {
     await deleteLocal()
+    try { localStorage.removeItem('iw-reel-prefs'); localStorage.removeItem('iw-coach') } catch { /* ignore */ }
+    setReelPrefs(DEFAULT_REEL_PREFS)
     setSaved(null)
     setData(null)
     setView('landing')
@@ -71,6 +82,8 @@ export default function App() {
                 onDelete={wipe}
                 saved={!!saved}
                 onSave={async () => { await saveLocal(data!); setSaved({ savedAt: Date.now() }) }}
+                reelPrefs={reelPrefs}
+                onReelPrefs={updateReelPrefs}
               />
             </motion.div>
           )}

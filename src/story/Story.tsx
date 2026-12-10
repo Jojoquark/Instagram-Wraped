@@ -24,11 +24,13 @@ export default function Story({ w, isDemo, onClose }: Props) {
   const [anon, setAnon] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [fs, setFs] = useState(false)
+  const [coach, setCoach] = useState(() => { try { return !localStorage.getItem('iw-coach') } catch { return false } })
+  const dismissCoach = () => { setCoach(false); try { localStorage.setItem('iw-coach', '1') } catch { /* private mode */ } }
   const reduced = usePrefersReducedMotion()
   const slide = slides[idx]
   const privacy = useMemo(() => ({ anon, n: anon ? buildAliaser(w) : (s: string) => s }), [anon, w])
   const exporter = useExporter(w)
-  const stopped = paused || held || shareOpen
+  const stopped = paused || held || shareOpen || coach
 
   const next = useCallback(() => setIdx((i) => (i < slides.length - 1 ? i + 1 : i)), [slides.length])
   const prev = useCallback(() => setIdx((i) => Math.max(0, i - 1)), [])
@@ -38,6 +40,7 @@ export default function Story({ w, isDemo, onClose }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (shareOpen) { if (e.key === 'Escape') setShareOpen(false); return }
+      if (coach) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); dismissCoach() } return }
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next() }
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev() }
       else if (e.key === ' ' || e.key === 'k') { e.preventDefault(); setPaused((p) => !p) }
@@ -47,7 +50,7 @@ export default function Story({ w, isDemo, onClose }: Props) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [next, prev, onClose, shareOpen])
+  }, [next, prev, onClose, shareOpen, coach])
 
   useEffect(() => {
     const fn = () => setFs(!!document.fullscreenElement)
@@ -132,6 +135,7 @@ export default function Story({ w, isDemo, onClose }: Props) {
                 {slide.particles.length > 0 && <Particles colors={slide.particles} density={0.4} interactive={false} speed={0.8} />}
               </motion.div>
             </AnimatePresence>
+            {coach && <Coach onDone={dismissCoach} />}
 
             {/* chrome */}
             <div className={`safe-pt absolute inset-x-0 top-0 z-20 px-3 pt-3 transition-colors duration-500 ${chrome}`}>
@@ -345,5 +349,40 @@ function ShareBtn({ title, sub, onClick, primary, disabled }: { title: string; s
       </span>
       <ChevronRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
     </button>
+  )
+}
+
+/** One-time explanation of the story controls for people who don't know Instagram-style stories. */
+function Coach({ onDone }: { onDone: () => void }) {
+  const stop = (e: React.PointerEvent) => e.stopPropagation()
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="absolute inset-0 z-30 flex flex-col bg-ink/85 text-paper backdrop-blur-sm"
+      onPointerDown={stop}
+      onPointerUp={stop}
+      role="dialog"
+      aria-modal="true"
+      aria-label="So funktioniert die Story"
+    >
+      <div className="grid flex-1 grid-cols-2">
+        <div className="flex flex-col items-center justify-center gap-3 border-r border-dashed border-white/25 px-4 text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-full bg-white/10"><ChevronLeft className="h-6 w-6" /></span>
+          <b className="text-lg">Links tippen</b>
+          <span className="text-sm text-paper/75">eine Seite zurück</span>
+        </div>
+        <div className="flex flex-col items-center justify-center gap-3 px-4 text-center">
+          <span className="grid h-14 w-14 place-items-center rounded-full bg-white/10"><ChevronRight className="h-6 w-6" /></span>
+          <b className="text-lg">Rechts tippen</b>
+          <span className="text-sm text-paper/75">nächste Seite</span>
+        </div>
+      </div>
+      <div className="px-6 pb-10 pt-4 text-center">
+        <p className="text-base text-paper/85"><Pause className="mr-1 inline h-4 w-4 align-[-2px]" /> <b>Gedrückt halten</b> zum Anhalten. Die Seiten wechseln sonst von allein.</p>
+        <p className="mt-1 hidden text-sm text-paper/60 sm:block">Am Computer: Pfeiltasten ← → und Leertaste.</p>
+        <button autoFocus onClick={onDone} className="mt-6 rounded-full bg-paper px-8 py-4 text-base font-semibold text-ink transition hover:bg-white">Verstanden, los geht&apos;s</button>
+      </div>
+    </motion.div>
   )
 }
