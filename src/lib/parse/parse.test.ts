@@ -120,3 +120,27 @@ describe('zip ingest', () => {
     expect(d.warnings.length).toBe(1)
   })
 })
+
+describe('contact usernames and profile photo', () => {
+  it('assigns a username only when the chat folder matches a known account', async () => {
+    const files = demoRawFiles()
+    const zip = zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(JSON.stringify(v))])))
+    const f = new File([zip], 'export.zip')
+    const d = await ingest([{ file: f, path: f.name }], () => {})
+    const th = d.threads.find((t) => !t.isGroup)!
+    const prefix = th.id.replace(/_\d+$/, '')
+    const year = availableYears(d)[0]
+    expect(analyze(d, year).dms!.contacts.every((c) => !c.username)).toBe(true)
+    d.following.push({ t: Date.now(), u: prefix })
+    const c = analyze(d, year).dms!.contacts.find((x) => th.participants.includes(x.name))!
+    expect(c.username).toBe(prefix)
+  })
+
+  it('picks the newest own profile photo from media/profile', async () => {
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
+    const zip = zipSync({ 'media/profile/202301/a.jpg': jpg, 'media/profile/202411/b.jpg': new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9, 9]), 'media/posts/202411/c.jpg': jpg })
+    const f = new File([zip], 'a.zip')
+    const d = await ingest([{ file: f, path: f.name }], () => {})
+    expect(d.owner.photo).toBe('data:image/jpeg;base64,' + btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 9, 9, 9)))
+  })
+})

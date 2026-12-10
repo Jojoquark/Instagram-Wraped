@@ -150,6 +150,12 @@ export function analyze(d: NExport, year: number, prefs: ReelPrefs = DEFAULT_REE
     const emojiCounts = new Map<string, number>()
     let emojiTotal = 0
 
+    // Usernames that definitely exist in this export: only used to confirm a chat folder's username.
+    const known = new Set<string>()
+    for (const list of [d.followers, d.following, d.likes, d.comments, d.saved, d.storyLikes, d.storyInteractions, d.likedComments])
+      for (const x of list) if (x.u) known.add(x.u.toLowerCase())
+    for (const th of d.threads) for (const m of th.messages) if (m.o) known.add(m.o.toLowerCase())
+
     for (const th of d.threads) {
       const msgs = th.messages.filter((m) => inYear(m.t) && m.k !== 'like')
       if (!msgs.length) continue
@@ -159,6 +165,10 @@ export function analyze(d: NExport, year: number, prefs: ReelPrefs = DEFAULT_REE
         name: other, sent: 0, received: 0, total: 0, reelsSent: 0, reelsReceived: 0, night: 0,
         bestDay: { day: '', count: 0 }, streak: 0, initiatedByMe: 0, initiatedByThem: 0,
         medianReplyMin: null, replies: 0,
+      }
+      if (!th.isGroup) {
+        const prefix = th.id.replace(/^req:/, '').replace(/_\d+$/, '').toLowerCase()
+        if (prefix && known.has(prefix)) c.username = prefix
       }
       const days = new Map<string, number>()
       const replyGaps: number[] = []
@@ -221,6 +231,7 @@ export function analyze(d: NExport, year: number, prefs: ReelPrefs = DEFAULT_REE
       if (c.bestDay.count > ex.bestDay.count) ex.bestDay = c.bestDay
       ex.streak = Math.max(ex.streak, c.streak)
       ex.medianReplyMin = ex.medianReplyMin ?? c.medianReplyMin
+      ex.username = ex.username ?? c.username
     }
     const people = [...merged.values()].sort((a, b) => b.total - a.total)
 

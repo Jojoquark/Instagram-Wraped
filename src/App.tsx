@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { AvatarContext, clearAvatarCache } from './lib/avatars'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { analyze, availableYears, defaultYear } from './lib/analyze/analyze'
 import { DEFAULT_REEL_PREFS, type ReelPrefs } from './lib/analyze/types'
@@ -25,6 +26,15 @@ export default function App() {
     try { localStorage.setItem('iw-reel-prefs', JSON.stringify(p)) } catch { /* private mode */ }
   }, [])
 
+  // Opt-in: load other accounts' profile pictures via unavatar.io (never for the demo)
+  const [remoteAvatars, setRemoteAvatarsState] = useState(() => { try { return localStorage.getItem('iw-remote-avatars') === '1' } catch { return false } })
+  const setRemoteAvatars = useCallback((on: boolean) => {
+    setRemoteAvatarsState(on)
+    if (!on) clearAvatarCache()
+    try { if (on) localStorage.setItem('iw-remote-avatars', '1'); else localStorage.removeItem('iw-remote-avatars') } catch { /* private mode */ }
+  }, [])
+  const avatarCtx = useMemo(() => ({ enabled: remoteAvatars && !!data && data.source !== 'demo' }), [remoteAvatars, data])
+
   useEffect(() => {
     loadLocal().then((s) => s && setSaved({ savedAt: s.savedAt }))
   }, [])
@@ -32,7 +42,8 @@ export default function App() {
   const wrapped = useMemo(() => (data ? analyze(data, year, reelPrefs) : null), [data, year, reelPrefs])
   const years = useMemo(() => (data ? availableYears(data) : []), [data])
 
-  const start = useCallback(async (d: NExport, y?: number, remember = false) => {
+  const start = useCallback(async (d: NExport, y?: number, remember = false, avatars?: boolean) => {
+    if (avatars !== undefined) setRemoteAvatars(avatars)
     setData(d)
     setYear(y ?? defaultYear(d))
     setView('story')
@@ -41,7 +52,7 @@ export default function App() {
       await saveLocal(d).catch(() => {})
       setSaved({ savedAt: Date.now() })
     }
-  }, [])
+  }, [setRemoteAvatars])
 
   const openSaved = useCallback(async () => {
     const s = await loadLocal()
@@ -51,13 +62,15 @@ export default function App() {
   const wipe = useCallback(async () => {
     await deleteLocal()
     try { localStorage.removeItem('iw-reel-prefs'); localStorage.removeItem('iw-coach') } catch { /* ignore */ }
+    setRemoteAvatars(false)
     setReelPrefs(DEFAULT_REEL_PREFS)
     setSaved(null)
     setData(null)
     setView('landing')
-  }, [])
+  }, [setRemoteAvatars])
 
   return (
+    <AvatarContext.Provider value={avatarCtx}>
     <AnimatePresence mode="wait">
       {view === 'landing' || !wrapped ? (
         <motion.div key="landing" exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
@@ -84,11 +97,14 @@ export default function App() {
                 onSave={async () => { await saveLocal(data!); setSaved({ savedAt: Date.now() }) }}
                 reelPrefs={reelPrefs}
                 onReelPrefs={updateReelPrefs}
+                remoteAvatars={remoteAvatars}
+                onRemoteAvatars={setRemoteAvatars}
               />
             </motion.div>
           )}
         </Suspense>
       )}
     </AnimatePresence>
+    </AvatarContext.Provider>
   )
 }

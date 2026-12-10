@@ -18,6 +18,8 @@ export interface Stat<T = number> extends Meta {
 
 export interface Contact {
   name: string
+  /** Instagram username, only when it could be matched reliably (chat folder ↔ known account) */
+  username?: string
   sent: number
   received: number
   total: number

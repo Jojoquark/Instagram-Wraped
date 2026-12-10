@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowRight, Check, FileArchive, FolderOpen, Loader2, Rot
 import { useCallback, useRef, useState } from 'react'
 import { availableYears, defaultYear } from '../lib/analyze/analyze'
 import { buildDemo } from '../lib/demo'
+import { AVATAR_HOST } from '../lib/avatars'
 import { EASE } from '../lib/motion'
 import { importExport } from '../lib/parse/client'
 import { PROFILE_PHOTO_RE, type InputFile, type Progress } from '../lib/parse/ingest'
@@ -16,11 +17,12 @@ type State =
 
 const MAX_TOTAL = 20 * 1024 ** 3
 
-export function Importer({ onReady }: { onReady: (d: NExport, year?: number, remember?: boolean) => void }) {
+export function Importer({ onReady }: { onReady: (d: NExport, year?: number, remember?: boolean, avatars?: boolean) => void }) {
   const [state, setState] = useState<State>({ s: 'idle' })
   const [drag, setDrag] = useState(false)
   const [year, setYear] = useState<number | null>(null)
   const [remember, setRemember] = useState(false)
+  const [avatars, setAvatars] = useState(() => { try { return localStorage.getItem('iw-remote-avatars') === '1' } catch { return false } })
   const fileRef = useRef<HTMLInputElement>(null)
   const dirRef = useRef<HTMLInputElement>(null)
   const cancelRef = useRef<() => void>(() => {})
@@ -145,8 +147,12 @@ export function Importer({ onReady }: { onReady: (d: NExport, year?: number, rem
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 h-4 w-4 accent-pink" />
               <span>Auf diesem Gerät merken <span className="text-paper/55">(lokal im Browser gespeichert, ohne Nachrichtentexte und Medien, jederzeit löschbar)</span></span>
             </label>
+            <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-paper/70">
+              <input type="checkbox" checked={avatars} onChange={(e) => setAvatars(e.target.checked)} className="mt-0.5 h-4 w-4 accent-pink" />
+              <span>Profilbilder deiner Kontakte von Instagram laden <span className="text-paper/55">(Instagram packt sie nicht in den Export. Dafür werden nur die Benutzernamen an den Dienst {AVATAR_HOST} geschickt, keine Nachrichten.)</span></span>
+            </label>
             <div className="mt-7 flex flex-wrap gap-3">
-              <button onClick={() => onReady(state.data, year ?? undefined, remember)} className="group inline-flex items-center gap-3 rounded-full bg-paper px-7 py-4 font-semibold text-ink transition hover:bg-white active:scale-[0.98]">
+              <button onClick={() => onReady(state.data, year ?? undefined, remember, avatars)} className="group inline-flex items-center gap-3 rounded-full bg-paper px-7 py-4 font-semibold text-ink transition hover:bg-white active:scale-[0.98]">
                 Wrapped {year} starten <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
               </button>
               <button onClick={() => setState({ s: 'idle' })} className="inline-flex items-center gap-2 rounded-full px-5 py-4 text-paper/60 ring-1 ring-white/10 transition hover:text-paper">

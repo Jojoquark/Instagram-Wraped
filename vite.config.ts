@@ -12,7 +12,7 @@ const CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "worker-src 'self' blob:",
-  "connect-src 'self' data: blob:",
+  "connect-src 'self' data: blob: https://unavatar.io",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",

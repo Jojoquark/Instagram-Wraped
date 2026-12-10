@@ -33,6 +33,9 @@ export function useExporter(w: Wrapped) {
       try {
         await document.fonts.ready
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        // profile pictures resolve from an in-memory cache; give them a moment to mount and decode
+        await new Promise((r) => setTimeout(r, 250))
+        await Promise.all(refs.current.flatMap((el) => [...(el?.querySelectorAll('img') ?? [])].map((img) => img.decode().catch(() => {}))))
         const out: Blob[] = []
         for (let i = 0; i < job.slides.length; i++) {
           const node = refs.current[i]

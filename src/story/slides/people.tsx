@@ -1,4 +1,6 @@
 import { Avatar } from '../../components/Avatar'
+import { ContactAvatar } from '../../components/ContactAvatar'
+import { useRemoteAvatar } from '../../lib/avatars'
 import { motion } from 'motion/react'
 import { CountUp } from '../../components/CountUp'
 import { formatDay } from '../../lib/analyze/analyze'
@@ -122,8 +124,10 @@ export function MessagesSlide({ w }: P) {
 
 /* 04 — #1 person --------------------------------------------------------- */
 export function SpouseSlide({ w }: P) {
-  const { n } = usePrivacy()
+  const { n, anon } = usePrivacy()
   const c = w.dms!.contacts[0]
+  const theirPhoto = useRemoteAvatar(anon ? undefined : c.username)
+  const photos = anon ? [undefined, undefined] : [w.owner.photo, theirPhoto ?? undefined]
   const all = (w.totals.sent?.value ?? 0) + (w.totals.received?.value ?? 0)
   const name = n(c.name)
   const [first, ...rest] = name.split(' ')
@@ -135,12 +139,14 @@ export function SpouseSlide({ w }: P) {
         {[0, 1].map((i) => (
           <motion.div
             key={i}
-            className="h-[26cqw] w-[26cqw] rounded-full border-[2.2cqw] border-paper/90"
-            style={{ marginLeft: i ? '-9cqw' : 0 }}
+            className="relative h-[26cqw] w-[26cqw] overflow-hidden rounded-full border-[2.2cqw] border-paper/90"
+            style={{ marginLeft: i ? '-9cqw' : 0, zIndex: i }}
             initial={s ? false : { x: i ? 40 : -40, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             transition={{ duration: 1.4, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          />
+          >
+            {photos[i] && <img src={photos[i]} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />}
+          </motion.div>
         ))}
       </div>
       <SlideBody>
@@ -187,6 +193,7 @@ export function Top5Slide({ w }: P) {
             <Rise key={c.name} d={0.35 + i * 0.12} x={-20} y={0}>
               <div className="flex items-baseline gap-[3.5cqw]">
                 <span className="display outline-text w-[10cqw] text-[12cqw]" style={{ color: ROW_COLORS[i] }}>{i + 1}</span>
+                <ContactAvatar name={c.name} username={c.username} ring={false} className="h-[10cqw] w-[10cqw] self-center" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-[2cqw]">
                     <span className="truncate text-[6cqw] font-semibold tracking-tight">{n(c.name)}</span>

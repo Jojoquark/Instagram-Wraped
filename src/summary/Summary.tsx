@@ -1,3 +1,5 @@
+import { ContactAvatar } from '../components/ContactAvatar'
+import { AVATAR_HOST } from '../lib/avatars'
 import { Avatar } from '../components/Avatar'
 import { motion } from 'motion/react'
 import { Eye, EyeOff, Home, Play, Save, Share2, Trash2 } from 'lucide-react'
@@ -29,9 +31,11 @@ interface Props {
   onSave: () => Promise<void>
   reelPrefs: ReelPrefs
   onReelPrefs: (p: ReelPrefs) => void
+  remoteAvatars: boolean
+  onRemoteAvatars: (on: boolean) => void
 }
 
-export default function Summary({ w, data, years, year, onYear, onReplay, onHome, onDelete, saved, onSave, reelPrefs, onReelPrefs }: Props) {
+export default function Summary({ w, data, years, year, onYear, onReplay, onHome, onDelete, saved, onSave, reelPrefs, onReelPrefs, remoteAvatars, onRemoteAvatars }: Props) {
   const [anon, setAnon] = useState(false)
   const [share, setShare] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -121,6 +125,16 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
           {/* people */}
           {w.dms && w.dms.contacts.length > 0 && (
             <Block n="02" title="Menschen" aside={<QualityBadge meta={w.dms.meta} />}>
+              {!isDemo && (
+                <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10 tab:flex-row tab:items-center tab:justify-between">
+                  <p className="text-sm leading-relaxed text-paper/70">
+                    <b className="text-paper">Profilbilder {remoteAvatars ? 'werden geladen' : 'anzeigen?'}</b> Instagram packt sie nicht in den Export. Wir holen die öffentlichen Bilder über {AVATAR_HOST}. Dafür gehen nur Benutzernamen raus, keine Nachrichten. Ohne erkannten Benutzernamen zeigen wir Initialen.
+                  </p>
+                  <button onClick={() => onRemoteAvatars(!remoteAvatars)} className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition ${remoteAvatars ? 'text-paper/80 ring-1 ring-white/20 hover:text-paper' : 'bg-paper text-ink hover:bg-white'}`}>
+                    {remoteAvatars ? 'Ausschalten' : 'Profilbilder laden'}
+                  </button>
+                </div>
+              )}
               <People w={w} />
               {w.awards.length > 0 && (
                 <div className="mt-16 grid gap-x-10 tab:grid-cols-2">
@@ -195,7 +209,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
             <Block n="06" title="Accounts, Musik & Emojis">
               <div className="grid gap-14 lap:grid-cols-3">
                 {w.creators && (w.creators.shared.length > 0 || w.creators.liked.length > 0) && (
-                  <RankList title={w.creators.shared.length ? 'In Chats geteilt' : 'Meiste Likes'} meta={w.creators.meta} items={(w.creators.shared.length ? w.creators.shared : w.creators.liked).map((x) => ({ name: n('@' + x.name), count: x.count }))} />
+                  <RankList title={w.creators.shared.length ? 'In Chats geteilt' : 'Meiste Likes'} meta={w.creators.meta} items={(w.creators.shared.length ? w.creators.shared : w.creators.liked).map((x) => ({ name: n('@' + x.name), count: x.count, avatar: { name: '@' + x.name, username: x.name } }))} />
                 )}
                 {w.music && (
                   <RankList title="Musik-Signale" meta={w.music.meta} items={w.music.artists.map((a) => ({ name: a.name, count: a.count, sub: `${a.genre}${a.follows ? ' · du folgst' : ''}` }))} note="Instagram-Interaktionen, keine Hördaten." />
@@ -333,7 +347,7 @@ function Chart({ title, values, labels, highlight, color }: { title: string; val
   )
 }
 
-function RankList({ title, items, meta, note, big }: { title: string; items: { name: string; count: number; sub?: string }[]; meta: Meta; note?: string; big?: boolean }) {
+function RankList({ title, items, meta, note, big }: { title: string; items: { name: string; count: number; sub?: string; avatar?: { name: string; username?: string } }[]; meta: Meta; note?: string; big?: boolean }) {
   return (
     <Reveal>
       <div className="flex items-center justify-between gap-3">
@@ -345,6 +359,7 @@ function RankList({ title, items, meta, note, big }: { title: string; items: { n
           <li key={x.name + i} className="flex items-baseline justify-between gap-4 border-t border-white/10 py-3">
             <span className="flex min-w-0 items-baseline gap-3">
               <span className="tabular w-5 font-grotesk text-xs text-paper/55">{i + 1}</span>
+              {x.avatar && <ContactAvatar name={x.avatar.name} username={x.avatar.username} ring={false} className="h-7 w-7 self-center" />}
               <span className={`truncate ${big ? 'text-2xl' : 'font-medium'}`}>{x.name}</span>
               {x.sub && <span className="hidden truncate text-xs text-paper/55 tab:inline">{x.sub}</span>}
             </span>
@@ -371,7 +386,10 @@ function People({ w }: { w: Wrapped }) {
             {contacts.map((c, i) => (
               <Reveal as="li" key={c.name} delay={i * 0.03} className="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-2 border-t border-white/10 py-4 lap:grid-cols-[2rem_1.4fr_2fr_repeat(3,5.5rem)]">
                 <span className="tabular font-grotesk text-sm text-paper/55">{i + 1}</span>
-                <span className="truncate text-lg font-semibold tracking-tight">{i < 3 ? n(c.name) : firstName(n(c.name))}</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <ContactAvatar name={c.name} username={c.username} className="h-10 w-10" />
+                  <span className="truncate text-lg font-semibold tracking-tight">{i < 3 ? n(c.name) : firstName(n(c.name))}</span>
+                </span>
                 <span className="tabular text-right font-grotesk lap:order-last lap:hidden">{fmt(c.total)}</span>
                 <div className="col-span-3 flex h-2 overflow-hidden rounded-full bg-white/5 lap:col-span-1" style={{ width: `${Math.max(12, (c.total / max) * 100)}%` }} title={`${fmt(c.sent)} gesendet · ${fmt(c.received)} empfangen`}>
                   <div className="h-full bg-pink" style={{ width: `${(c.sent / Math.max(1, c.total)) * 100}%` }} />

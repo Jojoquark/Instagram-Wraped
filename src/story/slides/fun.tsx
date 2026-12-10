@@ -1,4 +1,5 @@
 import { Avatar } from '../../components/Avatar'
+import { ContactAvatar } from '../../components/ContactAvatar'
 import { motion } from 'motion/react'
 import { CountUp } from '../../components/CountUp'
 import { Mark } from '../../components/Logo'
@@ -42,7 +43,7 @@ export function CreatorsSlide({ w }: P) {
       <SlideBody>
         <Rise><Kicker className="text-paper/60">Deine Feed-Ikonen</Kicker></Rise>
         <div className="mt-auto rounded-none border-t border-paper/20 pt-[2cqh]">
-          <Rise d={0.3} className="text-[4.6cqw]"><Serif>Nummer eins:</Serif></Rise>
+          <Rise d={0.3} className="flex items-center gap-[3cqw] text-[4.6cqw]"><ContactAvatar name={'@' + top.name} username={top.name} className="h-[14cqw] w-[14cqw]" /><Serif>Nummer eins:</Serif></Rise>
           <Lines d={0.4} className="display mt-[1cqh] break-all text-[12cqw] text-sun" lines={[n('@' + top.name)]} />
           <Rise d={0.6} className="mt-[1.5cqh] text-[5cqw] font-semibold tracking-tight"><span className="tabular">{fmt(top.count)}</span>× {label}</Rise>
           <ol className="mt-[3cqh] space-y-[1cqh]">
