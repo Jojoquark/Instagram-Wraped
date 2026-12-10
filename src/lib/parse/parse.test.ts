@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest'
+import { strToU8, zipSync } from 'fflate'
+import { classifyMessage, ExportBuilder, ownerOf, routeFile, toMs, tsOf } from './extract'
+import { extractEmojis, fixText } from './text'
+import { ingest } from './ingest'
+import { demoRawFiles, mojibake } from '../demo'
+import { analyze, availableYears } from '../analyze/analyze'
+
+describe('text repair', () => {
+  it('repairs Instagram mojibake', () => {
+    expect(fixText(mojibake('Grüße 😂'))).toBe('Grüße 😂')
+    expect(fixText('plain')).toBe('plain')
+    expect(fixText('already ✓ fine')).toBe('already ✓ fine')
+  })
+  it('extracts emojis', () => {
+    expect(extractEmojis('haha 😂😂 ❤\uFE0F ❤')).toEqual(['😂', '😂', '❤\uFE0F', '❤\uFE0F'])
+  })
+})
+
+describe('routing', () => {
+  it('routes known files across export generations', () => {
+    expect(routeFile('x/your_instagram_activity/messages/inbox/lena_1/message_1.json')).toEqual({ kind: 'thread', id: 'lena_1', isRequest: false })
+    expect(routeFile('messages/inbox/lena_1/message_2.json')).toMatchObject({ kind: 'thread', id: 'lena_1' })
+    expect(routeFile('messages/message_requests/x_2/message_1.json')).toMatchObject({ isRequest: true })
+    expect(routeFile('a/your_instagram_activity/likes/liked_posts.json')).toEqual({ kind: 'section', key: 'likes' })
+    expect(routeFile('a/connections/followers_and_following/followers_1.json')).toEqual({ kind: 'section', key: 'followers' })
+    expect(routeFile('a/your_instagram_activity/content/posts_1.json')).toEqual({ kind: 'section', key: 'posts' })
+    expect(routeFile('a/media/posts/2024/photo.jpg')).toBeNull()
+    expect(routeFile('a/messages/inbox/x/photos/1.json')).toBeNull()
+  })
+})
+
+describe('entry helpers', () => {
+  it('normalizes timestamps', () => {
+    expect(toMs(1700000000)).toBe(1700000000000)
+    expect(toMs(1700000000000)).toBe(1700000000000)
+    expect(toMs(5)).toBe(0)
+  })
+  it('reads timestamps and owners from different shapes', () => {
+    expect(tsOf({ string_list_data: [{ timestamp: 1700000000 }] })).toBe(1700000000000)
+    expect(tsOf({ string_map_data: { Time: { timestamp: 1700000000 } } })).toBe(1700000000000)
+    expect(tsOf({ media: [{ creation_timestamp: 1700000000 }] })).toBe(1700000000000)
+    expect(ownerOf({ title: 'Some.User' })).toBe('some.user')
+    expect(ownerOf({ title: '', string_list_data: [{ value: 'abc' }] })).toBe('abc')
+    expect(ownerOf({ string_map_data: { 'Media Owner': { value: 'xyz' } } })).toBe('xyz')
+    expect(ownerOf({ label_values: [{ label: 'Username', value: 'deep' }] })).toBe('deep')
+  })
+  it('classifies messages', () => {
+    expect(classifyMessage({ share: { link: 'https://www.instagram.com/reel/abc/' } }).k).toBe('reel')
+    expect(classifyMessage({ share: { link: 'https://www.instagram.com/p/abc/' } }).k).toBe('post')
+    expect(classifyMessage({ content: 'Liked a message' }).k).toBe('like')
+    expect(classifyMessage({ content: 'Replied to your story' }).k).toBe('story_reply')
+    expect(classifyMessage({ content: 'hey' }).k).toBe('text')
+    expect(classifyMessage({ audio_files: [{}] }).k).toBe('voice')
+  })
+})
+
+describe('builder + analysis on demo export', () => {
+  const b = new ExportBuilder('files')
+  for (const [p, j] of Object.entries(demoRawFiles(2026))) b.addJson(p, j)
+  const data = b.finish()
+
+  it('detects the owner and drops other people\'s emoji', () => {
+    expect(data.ownerSenderName).toBe('Alex Demo')
+    expect(data.owner.username).toBe('alex.wrapped')
+    for (const t of data.threads) for (const m of t.messages) if (m.e) expect(m.s).toBe('Alex Demo')
+  })
+
+  it('produces a wrapped with rankings and quality metadata', () => {
+    expect(availableYears(data)).toContain(2026)
+    const w = analyze(data, 2026)
+    expect(w.totals.sent!.value).toBeGreaterThan(100)
+    expect(w.totals.sent!.quality).toBe('exact')
+    expect(w.dms!.contacts[0].name).toBe('Lena Sommer')
+    expect(w.dms!.marathon!.name).toBe('Lena Sommer')
+    expect(w.followers!.mutual!.value).toBe(610)
+    expect(w.music!.artists.length).toBeGreaterThan(2)
+    expect(w.music!.meta.quality).toBe('estimated')
+    expect(w.personality.id).toBeTruthy()
+    expect(w.totals.searches).toBeUndefined() // not in export → no artificial zero
+    expect(w.followers!.unfollowed).toBeUndefined()
+  })
+})
+
+describe('zip ingest', () => {
+  it('reads a zip, skips media and reports html-only exports', async () => {
+    const entries: Record<string, Uint8Array> = {}
+    for (const [p, j] of Object.entries(demoRawFiles(2026))) entries[p] = strToU8(JSON.stringify(j))
+    entries['instagram-x/media/posts/202601/big.jpg'] = new Uint8Array(1024)
+    const zip = zipSync(entries)
+    const file = new File([zip], 'instagram-export.zip')
+    const data = await ingest([{ file, path: file.name }], () => {})
+    expect(data.threads.length).toBe(10)
+    expect(data.likes.length).toBe(2600)
+
+    const html = zipSync({ 'ig/messages/inbox/a_1/message_1.html': strToU8('<html></html>') })
+    const hf = new File([html], 'old.zip')
+    const hd = await ingest([{ file: hf, path: hf.name }], () => {})
+    expect(hd.htmlOnly).toBe(true)
+  })
+
+  it('survives corrupt json without crashing', async () => {
+    const zip = zipSync({ 'a/likes/liked_posts.json': strToU8('{not json') })
+    const f = new File([zip], 'a.zip')
+    const d = await ingest([{ file: f, path: f.name }], () => {})
+    expect(d.warnings.length).toBe(1)
+  })
+})

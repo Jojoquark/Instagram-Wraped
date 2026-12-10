@@ -1,0 +1,161 @@
+export type Quality = 'exact' | 'derived' | 'estimated' | 'unavailable'
+
+export interface Meta {
+  quality: Quality
+  /** export file(s) / data the value is based on */
+  source: string
+  /** how it was computed */
+  method: string
+  /** time range the value covers */
+  period: string
+  /** known limitations */
+  limits?: string
+}
+
+export interface Stat<T = number> extends Meta {
+  value: T
+}
+
+export interface Contact {
+  name: string
+  sent: number
+  received: number
+  total: number
+  reelsSent: number
+  reelsReceived: number
+  night: number
+  bestDay: { day: string; count: number }
+  streak: number
+  initiatedByMe: number
+  initiatedByThem: number
+  medianReplyMin: number | null
+  replies: number
+}
+
+export interface Ranked {
+  name: string
+  count: number
+}
+
+export interface Personality {
+  id: PersonalityId
+  title: string
+  tagline: string
+  description: string
+  scores: { id: PersonalityId; title: string; score: number; reason: string }[]
+}
+
+export type PersonalityId =
+  | 'ghost'
+  | 'butterfly'
+  | 'reel_addict'
+  | 'main_character'
+  | 'night_owl'
+  | 'observer'
+  | 'influencer'
+  | 'loyal'
+
+export interface ArtistHit {
+  id: string
+  name: string
+  genre: string
+  scene: string
+  count: number
+  follows: boolean
+  via: string[]
+}
+
+export interface Award {
+  id: string
+  title: string
+  name: string
+  value: string
+  detail: string
+  meta: Meta
+}
+
+export interface Wrapped {
+  year: number
+  periodLabel: string
+  isPartialYear: boolean
+  owner: { username?: string; name?: string }
+  totals: {
+    sent?: Stat
+    received?: Stat
+    likes?: Stat
+    comments?: Stat
+    saved?: Stat
+    storyLikes?: Stat
+    storyInteractions?: Stat
+    posts?: Stat
+    stories?: Stat
+    reels?: Stat
+    likedComments?: Stat
+    searches?: Stat
+  }
+  dms?: {
+    contacts: Contact[]
+    groupsTop?: Ranked & { sent: number }
+    activeChats: Stat
+    reelsSent: Stat
+    reelsReceived: Stat
+    topReelSender?: Contact
+    topReelReceiver?: Contact
+    nightPerson?: Contact
+    fastest?: Contact
+    initiator?: Contact
+    marathon?: { name: string; day: string; count: number }
+    byMonth: number[]
+    byHour: number[]
+    peakWeek?: { start: string; count: number }
+    nightShare: Stat
+    kinds: Record<string, number>
+    meta: Meta
+  }
+  activity?: {
+    byMonth: number[]
+    byWeekday: number[]
+    byHour: number[]
+    /** actions per day of the year, index 0 = 1 January */
+    daily: number[]
+    peakMonth: Stat<number>
+    quietMonth: Stat<number>
+    peakWeekday: Stat<number>
+    peakHour: Stat<number>
+    streak: Stat<{ days: number; from: string; to: string }>
+    busiestDay: Stat<{ day: string; count: number }>
+    activeDays: Stat
+    total: Stat
+  }
+  stories?: {
+    published?: Stat
+    peakMonth?: Stat<number>
+    byMonth?: number[]
+    likesGiven?: Stat
+    topLiked: Ranked[]
+    interactionsByKind: Record<string, number>
+    replies?: Stat
+  }
+  followers?: {
+    total?: Stat
+    newInYear?: Stat
+    atStart?: Stat
+    following?: Stat
+    newFollowing?: Stat
+    mutual?: Stat
+    notFollowingBack?: Stat
+    fans?: Stat
+    ratio?: Stat
+    unfollowed?: Stat
+    byMonth?: number[]
+  }
+  creators?: { shared: Ranked[]; liked: Ranked[]; meta: Meta }
+  emojis?: { top: Ranked[]; total: number; meta: Meta }
+  music?: { artists: ArtistHit[]; genres: Ranked[]; scenes: Ranked[]; meta: Meta }
+  personality: Personality
+  awards: Award[]
+  redFlags: { text: string; meta: Meta; /** names contained in text (for anonymization) */ names?: string[] }[]
+  availability: { label: string; quality: Quality; note: string }[]
+  /** rough number of slides the story will need */
+  richness: number
+}
