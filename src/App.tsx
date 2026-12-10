@@ -26,12 +26,12 @@ export default function App() {
     try { localStorage.setItem('iw-reel-prefs', JSON.stringify(p)) } catch { /* private mode */ }
   }, [])
 
-  // Opt-in: load other accounts' profile pictures via unavatar.io (never for the demo)
-  const [remoteAvatars, setRemoteAvatarsState] = useState(() => { try { return localStorage.getItem('iw-remote-avatars') === '1' } catch { return false } })
+  // Opt-out: load all accounts' profile pictures via unavatar.io (never for the demo)
+  const [remoteAvatars, setRemoteAvatarsState] = useState(() => { try { return localStorage.getItem('iw-remote-avatars') !== '0' } catch { return true } })
   const setRemoteAvatars = useCallback((on: boolean) => {
     setRemoteAvatarsState(on)
     if (!on) clearAvatarCache()
-    try { if (on) localStorage.setItem('iw-remote-avatars', '1'); else localStorage.removeItem('iw-remote-avatars') } catch { /* private mode */ }
+    try { localStorage.setItem('iw-remote-avatars', on ? '1' : '0') } catch { /* private mode */ }
   }, [])
   const avatarCtx = useMemo(() => ({ enabled: remoteAvatars && !!data && data.source !== 'demo' }), [remoteAvatars, data])
 
@@ -62,7 +62,7 @@ export default function App() {
   const wipe = useCallback(async () => {
     await deleteLocal()
     try { localStorage.removeItem('iw-reel-prefs'); localStorage.removeItem('iw-coach') } catch { /* ignore */ }
-    setRemoteAvatars(false)
+    setRemoteAvatars(true)
     setReelPrefs(DEFAULT_REEL_PREFS)
     setSaved(null)
     setData(null)

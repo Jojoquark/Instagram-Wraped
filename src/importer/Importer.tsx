@@ -22,7 +22,7 @@ export function Importer({ onReady }: { onReady: (d: NExport, year?: number, rem
   const [drag, setDrag] = useState(false)
   const [year, setYear] = useState<number | null>(null)
   const [remember, setRemember] = useState(false)
-  const [avatars, setAvatars] = useState(() => { try { return localStorage.getItem('iw-remote-avatars') === '1' } catch { return false } })
+  const [avatars, setAvatars] = useState(() => { try { return localStorage.getItem('iw-remote-avatars') !== '0' } catch { return true } })
   const fileRef = useRef<HTMLInputElement>(null)
   const dirRef = useRef<HTMLInputElement>(null)
   const cancelRef = useRef<() => void>(() => {})
