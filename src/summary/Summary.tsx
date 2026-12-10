@@ -1,3 +1,4 @@
+import { Avatar } from '../components/Avatar'
 import { motion } from 'motion/react'
 import { Eye, EyeOff, Home, Play, Save, Share2, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -77,7 +78,13 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
           {/* hero */}
           <section className="grid gap-10 pb-16 pt-14 lap:grid-cols-[1.3fr_1fr] lap:items-end lap:pt-20">
             <div>
-              <div className="eyebrow text-mute">{isDemo ? 'Demo · ' : ''}{w.periodLabel}</div>
+              <div className="flex items-center gap-4">
+                {!anon && <Avatar src={w.owner.photo} className="h-14 w-14" />}
+                <div>
+                  {!anon && w.owner.username && <div className="font-semibold">@{w.owner.username}</div>}
+                  <div className="eyebrow text-mute">{isDemo ? 'Demo · ' : ''}{w.periodLabel}</div>
+                </div>
+              </div>
               <h1 className="display mt-4 text-[clamp(3.6rem,13vw,11rem)]">
                 Dein <span className="bg-gradient-to-r from-sun via-pink to-violet bg-clip-text text-transparent">{w.year}</span>
               </h1>

@@ -1,3 +1,4 @@
+import { Avatar } from '../../components/Avatar'
 import { motion } from 'motion/react'
 import { CountUp } from '../../components/CountUp'
 import { Mark } from '../../components/Logo'
@@ -270,7 +271,12 @@ export function CardSlide({ w }: P) {
       <SlideBody className="!pt-[11cqh]">
         <Rise className="flex items-center justify-between">
           <span className="flex items-center gap-[2cqw]"><Mark className="h-[6cqw] w-[6cqw]" /><span className="font-grotesk text-[3cqw] uppercase tracking-[0.16em]">Wrapped {w.year}</span></span>
-          {w.owner.username && !anon && <span className="font-grotesk text-[3cqw] text-paper/80">@{w.owner.username}</span>}
+          {!anon && (w.owner.username || w.owner.photo) && (
+            <span className="flex items-center gap-[1.8cqw] font-grotesk text-[3cqw] text-paper/85">
+              {w.owner.username && <>@{w.owner.username}</>}
+              <Avatar src={w.owner.photo} className="h-[9cqw] w-[9cqw]" />
+            </span>
+          )}
         </Rise>
         <Rise d={0.15} className="mt-[3cqh]">
           <div className="text-[4cqw] text-paper/80"><Serif>Persönlichkeit</Serif></div>

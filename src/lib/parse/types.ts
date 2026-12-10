@@ -54,7 +54,7 @@ export interface NTimedOwner {
 export interface NExport {
   version: 1
   source: 'zip' | 'files' | 'demo'
-  owner: { username?: string; name?: string }
+  owner: { username?: string; name?: string; /** own profile picture from the export (data URL), never other people's */ photo?: string }
   /** resolved display name used as sender_name for own messages */
   ownerSenderName?: string
   threads: NThread[]

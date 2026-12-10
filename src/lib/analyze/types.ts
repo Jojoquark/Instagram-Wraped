@@ -104,7 +104,7 @@ export interface Wrapped {
   year: number
   periodLabel: string
   isPartialYear: boolean
-  owner: { username?: string; name?: string }
+  owner: { username?: string; name?: string; /** own profile picture from the export (data URL), never other people's */ photo?: string }
   totals: {
     sent?: Stat
     received?: Stat

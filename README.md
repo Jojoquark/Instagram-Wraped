@@ -9,6 +9,7 @@
 - Teilen als 1080×1920-PNG (Instagram-Story-Format), einzeln, als Zusammenfassung oder alle als ZIP, optional anonymisiert
 - **Reel-Zeit**: ungefähre Stunden, die du Reels geschaut hast (Schätzung, siehe unten), in der Übersicht mit eigener Bildschirmzeit verfeinerbar
 - Auch für Nicht-Techniker: Schritt-für-Schritt-Anleitung für Handy und Computer, Hilfe/FAQ, Erklärung der Story-Bedienung beim ersten Start, keine Fachbegriffe
+- Dein eigenes Profilbild aus dem Export (`media/profile/…`) im Intro, auf der Zusammenfassungskarte und in der Übersicht. Bilder anderer Personen enthält der Export nicht.
 - Demo-Modus mit erfundenen Personen
 
 ## Datenschutz
@@ -22,6 +23,8 @@
 | Sicherheit | Nur bekannte JSON-Dateien werden entpackt (Medien werden übersprungen), mit Größenlimits pro Datei (512 MB) und insgesamt (3 GB), robust gegen kaputte Dateien. |
 
 ## So bekommst du deinen Export
+
+Direkter Link: <https://accountscenter.instagram.com/info_and_permissions/dyi/?show_frameless=1>
 
 Instagram → Profil → ☰ → **Kontenübersicht** (Accounts Center, teils „Meta-Konto“) → **Deine Informationen und Berechtigungen** → **Deine Informationen exportieren** → **Export erstellen** → Profil wählen → **Auf Gerät exportieren** → Zeitraum **Gesamter Zeitraum**, Format **JSON**, Medienqualität **Niedrig** → Export starten. Ältere App-Versionen nennen den Punkt „Informationen herunterladen“.
 
@@ -62,6 +65,8 @@ Slides werden in `src/story/slides.tsx` registriert und erscheinen nur, wenn die
 `src/lib/analyze/artists.ts` ist erweiterbar: Namen, Schreibweisen, offizielle Instagram-Handles, Genre, Szene. Mit `strict: true` markierte Namen, die auch normale Wörter sind („Future“, „Cro“), werden nur über Handle oder Hashtag erkannt. Für Künstlerfotos kann ein `image`-Pfad unter `public/artists/` ergänzt werden, **nur mit geklärten Nutzungsrechten**. Ohne Bild erzeugt die App ein eigenes Cover.
 
 ## Deployment (GitHub Pages)
+
+> Wichtig: Unter **Settings → Pages → Source** muss **GitHub Actions** gewählt sein. Bei „Deploy from a branch“ liefert GitHub den Quellcode aus und die Seite bleibt schwarz bzw. zeigt nur „Instagram Wrapped lädt …“.
 
 Der Workflow `.github/workflows/deploy.yml` testet und baut bei jedem Push und Pull Request und veröffentlicht `main` auf GitHub Pages.
 

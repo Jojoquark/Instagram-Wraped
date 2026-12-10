@@ -1,3 +1,4 @@
+import { Avatar } from '../../components/Avatar'
 import { motion } from 'motion/react'
 import { CountUp } from '../../components/CountUp'
 import { formatDay } from '../../lib/analyze/analyze'
@@ -43,7 +44,8 @@ export function IntroSlide({ w }: P) {
         <Rise d={0.7} className="text-center">
           <div className="text-[8.5cqw] leading-[1.05]"><Serif>Dein Jahr. Deine Leute.</Serif></div>
           <div className="text-[8.5cqw] leading-[1.05]"><Serif>Deine Story.</Serif></div>
-          {w.owner.username && !anon && <div className="mt-[3cqh] font-grotesk text-[3.4cqw] text-paper/60">@{w.owner.username}</div>}
+          {!anon && w.owner.photo && <Avatar src={w.owner.photo} className="mx-auto mt-[3cqh] block h-[16cqw] w-[16cqw]" />}
+          {w.owner.username && !anon && <div className={`${w.owner.photo ? 'mt-[1.2cqh]' : 'mt-[3cqh]'} font-grotesk text-[3.4cqw] text-paper/70`}>@{w.owner.username}</div>}
         </Rise>
       </SlideBody>
     </div>

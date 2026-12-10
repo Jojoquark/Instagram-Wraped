@@ -1,4 +1,4 @@
-import { Laptop, Smartphone } from 'lucide-react'
+import { ExternalLink, Laptop, Smartphone } from 'lucide-react'
 import { useState } from 'react'
 
 /**
@@ -7,6 +7,9 @@ import { useState } from 'react'
  * call the entry "Informationen herunterladen". English labels are shown small as a fallback.
  */
 type Step = { t: string; en?: string; d?: string }
+
+/** Official Meta page "Deine Informationen herunterladen" in the Accounts Center. */
+export const EXPORT_URL = 'https://accountscenter.instagram.com/info_and_permissions/dyi/?show_frameless=1'
 
 const COMMON: Step[] = [
   { t: 'Wähle „Deine Informationen und Berechtigungen“', en: 'Your information and permissions' },
@@ -50,9 +53,20 @@ export function Guide() {
   return (
     <div className="mt-10">
       <h3 className="text-2xl font-semibold tracking-tight">So bekommst du deine Instagram-Daten</h3>
-      <p className="mt-2 leading-relaxed text-paper/70">Instagram gibt dir auf Wunsch eine Kopie deiner Daten. Das ist dein gutes Recht und kostenlos. Folge einfach diesen Schritten:</p>
+      <p className="mt-2 leading-relaxed text-paper/70">Instagram gibt dir auf Wunsch eine Kopie deiner Daten. Das ist dein gutes Recht und kostenlos.</p>
 
-      <div className="mt-6 inline-flex rounded-full bg-white/5 p-1 ring-1 ring-white/10" role="tablist" aria-label="Gerät wählen">
+      <div className="mt-6 rounded-2xl bg-gradient-to-br from-pink/20 via-magenta/10 to-violet/20 p-5 ring-1 ring-pink/30">
+        <div className="font-semibold">Der schnellste Weg</div>
+        <p className="mt-1 text-sm leading-relaxed text-paper/75">Dieser Link führt dich direkt zur richtigen Seite bei Instagram. Melde dich dort an, falls nötig, und mach dann ab Schritt „Export erstellen“ weiter.</p>
+        <a href={EXPORT_URL} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-full bg-paper px-6 py-3.5 font-semibold text-ink transition hover:bg-white active:scale-[0.98]">
+          Export bei Instagram öffnen <ExternalLink className="h-4 w-4" />
+        </a>
+        <p className="mt-3 text-xs text-paper/60">Offizielle Seite von Instagram/Meta. Wir sehen nicht, was du dort machst.</p>
+      </div>
+
+      <p className="mt-8 leading-relaxed text-paper/70">Oder Schritt für Schritt von Hand:</p>
+
+      <div className="mt-4 inline-flex rounded-full bg-white/5 p-1 ring-1 ring-white/10" role="tablist" aria-label="Gerät wählen">
         {(Object.keys(DEVICES) as (keyof typeof DEVICES)[]).map((k) => {
           const D = DEVICES[k]
           return (

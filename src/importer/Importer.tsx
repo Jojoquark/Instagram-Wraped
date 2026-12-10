@@ -5,7 +5,7 @@ import { availableYears, defaultYear } from '../lib/analyze/analyze'
 import { buildDemo } from '../lib/demo'
 import { EASE } from '../lib/motion'
 import { importExport } from '../lib/parse/client'
-import type { InputFile, Progress } from '../lib/parse/ingest'
+import { PROFILE_PHOTO_RE, type InputFile, type Progress } from '../lib/parse/ingest'
 import { SECTION_LABELS, type NExport, type SectionKey } from '../lib/parse/types'
 
 type State =
@@ -27,7 +27,7 @@ export function Importer({ onReady }: { onReady: (d: NExport, year?: number, rem
 
   const run = useCallback(async (inputs: InputFile[]) => {
     const zips = inputs.filter((i) => /\.zip$/i.test(i.file.name))
-    const jsons = inputs.filter((i) => /\.(json|html)$/i.test(i.file.name))
+    const jsons = inputs.filter((i) => /\.(json|html)$/i.test(i.file.name) || PROFILE_PHOTO_RE.test(i.path))
     if (!zips.length && !jsons.length) {
       setState({ s: 'error', message: 'Das sieht nicht nach einem Instagram-Export aus.', hint: 'Bitte lade die ZIP-Datei hoch, die du von Instagram bekommen hast (z. B. „instagram-deinname-2026-….zip“).' })
       return
@@ -178,6 +178,7 @@ function Found({ data }: { data: NExport }) {
   const msgs = data.threads.reduce((s, t) => s + t.messages.length, 0)
   return (
     <div className="mt-6">
+      {data.owner.photo && <img src={data.owner.photo} alt="Dein Profilbild" className="mb-4 h-16 w-16 rounded-full object-cover ring-2 ring-pink ring-offset-2 ring-offset-ink-2" />}
       <p className="text-paper/60">
         {data.owner.username ? <>Hallo <b className="text-paper">@{data.owner.username}</b>! </> : null}
         {data.threads.length > 0 && <>{data.threads.length.toLocaleString('de-DE')} Chats mit {msgs.toLocaleString('de-DE')} Nachrichten gefunden.</>}
