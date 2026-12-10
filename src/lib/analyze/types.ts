@@ -98,8 +98,12 @@ export interface ReelTime {
   rate?: Stat<{ videos: number; windowDays: number; from: string; to: string; minutesPerDay: number; minutes: number }>
   /** from the user's own screen-time input */
   manual?: Stat<{ minutesPerDay: number; minutes: number }>
-  /** the most informative available value */
-  best: { minutes: number; basis: 'manual' | 'rate' | 'lower'; meta: Meta }
+  /** the most informative available value; count = estimated number of reels watched */
+  best: { minutes: number; count: number; basis: 'manual' | 'rate' | 'lower'; meta: Meta }
+  /** what you did with reels in the period (exact counts of unique reels) */
+  funnel: { liked: number; saved: number; sent: number; received: number }
+  /** most-watched accounts in Instagram's short "videos watched" log */
+  topWatched: { name: string; count: number }[]
 }
 
 export interface Wrapped {
@@ -181,6 +185,20 @@ export interface Wrapped {
   emojis?: { top: Ranked[]; total: number; meta: Meta }
   music?: { artists: ArtistHit[]; genres: Ranked[]; scenes: Ranked[]; meta: Meta }
   reelTime?: ReelTime
+  comments?: {
+    total: Stat
+    onReels: number
+    topAccounts: { name: string; count: number }[]
+    topEmojis: { name: string; count: number }[]
+    avgLength: number
+    longest: number
+    emojiOnlyShare: number
+    mentions: number
+    byMonth: number[]
+    peakMonth: number
+    peakHour: number
+    meta: Meta
+  }
   personality: Personality
   awards: Award[]
   redFlags: { text: string; meta: Meta; /** names contained in text (for anonymization) */ names?: string[] }[]

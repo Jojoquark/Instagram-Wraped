@@ -361,6 +361,7 @@ const FAQ: { q: string; a: string }[] = [
   { q: 'Es kommt eine Fehlermeldung „HTML-Format“.', a: 'Dann hast du beim Export „HTML“ statt „JSON“ gewählt. Fordere den Export einfach noch einmal an und wähle bei „Format“ JSON. Das ist der einzige Fehler, der einen neuen Export braucht.' },
   { q: 'Manche Seiten fehlen in meinem Wrapped.', a: 'Wenn eine Datenart nicht im Export ist (z. B. weil du sie nicht ausgewählt hast), lassen wir die Seite einfach weg, statt dir falsche Zahlen zu zeigen.' },
   { q: 'Woher weißt du, wie lange ich Reels geschaut habe?', a: 'Das ist eine Schätzung. Instagram speichert nicht, wie lange du schaust. Wir zählen die Reels, mit denen du etwas gemacht hast, und rechnen hoch. Wenn du deine Bildschirmzeit kennst, kannst du die Schätzung in der Übersicht genauer machen.' },
+  { q: 'Ich höre keine Musik.', a: 'Tippe in der Story oben auf das Lautsprecher-Symbol. Am iPhone muss außerdem der Lautlos-Schalter an der Seite aus sein. Die Musik wird live auf deinem Gerät erzeugt, es wird nichts geladen.' },
   { q: 'Wie lösche ich alles wieder?', a: 'Wenn du nicht „Auf diesem Gerät merken“ angehakt hast, ist alles weg, sobald du die Seite schließt. Sonst tippst du in der Übersicht auf „Alle Daten löschen“.' },
 ]
 

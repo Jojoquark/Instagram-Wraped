@@ -159,13 +159,51 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
           {/* reel time */}
           <div id="reelzeit" className="scroll-mt-20">
             <Block n="03" title="Reel-Zeit">
+              {w.reelTime && (
+                <div className="mb-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 tab:flex [&>*]:flex-1">
+                  {[
+                    { k: w.reelTime.best.basis === 'lower' ? 'Reels gesehen (mind.)' : 'Reels gesehen (ca.)', v: w.reelTime.best.count, hi: true },
+                    { k: 'davon geliked', v: w.reelTime.funnel.liked },
+                    { k: 'gespeichert', v: w.reelTime.funnel.saved },
+                    { k: 'verschickt', v: w.reelTime.funnel.sent },
+                    { k: 'bekommen', v: w.reelTime.funnel.received },
+                  ].filter((x) => x.hi || x.v > 0).map((x) => (
+                    <div key={x.k} className={`bg-ink p-5 ${x.hi ? 'col-span-2 tab:col-span-1' : ''}`}>
+                      <div className={`display tabular text-4xl ${x.hi ? 'bg-gradient-to-r from-sun via-pink to-violet bg-clip-text text-transparent' : ''}`}>{x.hi && w.reelTime!.best.basis !== 'lower' ? '≈' : ''}{fmt(x.v)}</div>
+                      <div className="mt-1 text-sm text-paper/65">{x.k}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
               <ReelTimeCalc w={w} prefs={reelPrefs} onPrefs={onReelPrefs} />
             </Block>
           </div>
 
+          {/* comments */}
+          {w.comments && (
+            <Block n="04" title="Kommentare" aside={<QualityBadge meta={w.comments.total} />}>
+              <div className="grid gap-14 lap:grid-cols-[1fr_1fr_1fr]">
+                <Reveal>
+                  <div className="display tabular text-7xl">{fmt(w.comments.total.value)}</div>
+                  <p className="mt-2 text-paper/70">Kommentare geschrieben{w.comments.onReels ? `, ${fmt(w.comments.onReels)} davon unter Reels` : ''}.</p>
+                  <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
+                    <div><dt className="text-paper/55">Ø Länge</dt><dd className="text-xl font-semibold">{Math.round(w.comments.avgLength)} Zeichen</dd></div>
+                    <div><dt className="text-paper/55">Längster</dt><dd className="text-xl font-semibold">{fmt(w.comments.longest)} Zeichen</dd></div>
+                    <div><dt className="text-paper/55">Nur Emojis</dt><dd className="text-xl font-semibold">{Math.round(w.comments.emojiOnlyShare * 100)} %</dd></div>
+                    <div><dt className="text-paper/55">@-Erwähnungen</dt><dd className="text-xl font-semibold">{fmt(w.comments.mentions)}</dd></div>
+                    <div><dt className="text-paper/55">Aktivster Monat</dt><dd className="text-xl font-semibold">{MONTHS[w.comments.peakMonth]}</dd></div>
+                    <div><dt className="text-paper/55">Lieblingsuhrzeit</dt><dd className="text-xl font-semibold">{w.comments.peakHour}:00</dd></div>
+                  </dl>
+                </Reveal>
+                {w.comments.topAccounts.length > 0 && <RankList title="Am meisten kommentiert bei" meta={w.comments.meta} items={w.comments.topAccounts.map((x) => ({ name: n('@' + x.name), count: x.count, avatar: { name: '@' + x.name, username: x.name } }))} />}
+                {w.comments.topEmojis.length > 0 && <RankList title="Emojis in Kommentaren" meta={w.comments.meta} items={w.comments.topEmojis} big />}
+              </div>
+            </Block>
+          )}
+
           {/* rhythm */}
           {w.activity && (
-            <Block n="04" title="Rhythmus" aside={<QualityBadge meta={w.activity.total} />}>
+            <Block n="05" title="Rhythmus" aside={<QualityBadge meta={w.activity.total} />}>
               <div className="grid gap-14 lap:grid-cols-2">
                 <Chart title={`Aktivster Monat: ${MONTHS[w.activity.peakMonth.value]}`} values={w.activity.byMonth} labels={MONTHS_SHORT} highlight={w.activity.peakMonth.value} color="bg-sun" />
                 <Chart title={`Peak-Stunde: ${w.activity.peakHour.value}:00 Uhr`} values={w.activity.byHour} labels={w.activity.byHour.map((_, h) => (h % 6 === 0 ? `${h}h` : ''))} highlight={w.activity.peakHour.value} color="bg-sky" />
@@ -184,7 +222,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
 
           {/* followers */}
           {w.followers && (
-            <Block n="05" title="Follower">
+            <Block n="06" title="Follower">
               <div className="grid gap-x-10 tab:grid-cols-2 lap:grid-cols-4">
                 {([
                   ['Follower heute', w.followers.total],
@@ -206,7 +244,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
 
           {/* accounts & music */}
           {(w.creators || w.music || w.emojis) && (
-            <Block n="06" title="Accounts, Musik & Emojis">
+            <Block n="07" title="Accounts, Musik & Emojis">
               <div className="grid gap-14 lap:grid-cols-3">
                 {w.creators && (w.creators.shared.length > 0 || w.creators.liked.length > 0) && (
                   <RankList title={w.creators.shared.length ? 'In Chats geteilt' : 'Meiste Likes'} meta={w.creators.meta} items={(w.creators.shared.length ? w.creators.shared : w.creators.liked).map((x) => ({ name: n('@' + x.name), count: x.count, avatar: { name: '@' + x.name, username: x.name } }))} />
@@ -221,7 +259,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
 
           {/* red flags */}
           {w.redFlags.length > 0 && (
-            <Block n="07" title="Red Flags 🚩">
+            <Block n="08" title="Red Flags 🚩">
               <ol className="grid gap-x-10 tab:grid-cols-2">
                 {w.redFlags.map((f, i) => (
                   <Reveal as="li" key={i} className="flex items-start justify-between gap-6 border-t border-white/10 py-6">
@@ -234,7 +272,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
           )}
 
           {/* data quality */}
-          <Block n="08" title="Datenqualität & Quellen">
+          <Block n="09" title="Datenqualität & Quellen">
             <div className="grid gap-14 lap:grid-cols-[1fr_1.4fr]">
               <div>
                 <p className="leading-relaxed text-paper/60">Jede Zahl hat eine Quelle. Wir unterscheiden vier Stufen und lassen Statistiken weg, statt sie zu erfinden.</p>

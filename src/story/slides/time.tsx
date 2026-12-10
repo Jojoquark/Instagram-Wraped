@@ -91,7 +91,7 @@ export function MonthsSlide({ w }: P) {
   const max = Math.max(...a.byMonth, 1)
   const pm = a.peakMonth.value
   return (
-    <div className="slide-root bg-sun text-ink">
+    <div className="slide-root text-ink" style={{ background: 'linear-gradient(165deg, #fff3a8 0%, #ffc93d 45%, #ff9a3d 100%)' }}>
       <SlideBody>
         <Rise><Kicker className="text-ink/60">Dein aktivster Monat</Kicker></Rise>
         <Lines d={0.15} className="display mt-[2cqh] text-[21cqw]" lines={[MONTHS[pm]]} />
@@ -127,7 +127,7 @@ export function StreakSlide({ w }: P) {
   const fromIdx = st.from ? Math.round((new Date(st.from + 'T12:00').getTime() - first.getTime()) / 86400000) : -1
   const toIdx = st.to ? Math.round((new Date(st.to + 'T12:00').getTime() - first.getTime()) / 86400000) : -1
   return (
-    <div className="slide-root bg-ink text-paper">
+    <div className="slide-root text-paper" style={{ background: 'radial-gradient(110% 60% at 50% 0%, #0f4a7a 0%, #0b1030 55%, #09090b 100%)' }}>
       <SlideBody>
         <Rise><Kicker className="text-mint">Längste Serie</Kicker></Rise>
         <div className="mt-[2cqh] flex items-end gap-[3cqw]">
@@ -174,7 +174,7 @@ export function MarathonSlide({ w }: P) {
   const s = useStatic()
   const m = w.dms!.marathon!
   return (
-    <div className="slide-root bg-ink-2 text-paper">
+    <div className="slide-root text-paper" style={{ background: 'radial-gradient(100% 60% at 100% 0%, #7a1f5f 0%, transparent 60%), linear-gradient(170deg, #241030 0%, #09090b 100%)' }}>
       {/* abstract chat bubbles flowing upward (no content) */}
       <div className="absolute inset-y-0 right-[5cqw] w-[38cqw] overflow-hidden opacity-80 [mask-image:linear-gradient(transparent,black_20%,black_80%,transparent)]">
         <motion.div
@@ -270,7 +270,7 @@ export function FollowersSlide({ w }: P) {
   const s = useStatic()
   const hasVenn = f.mutual && f.fans && f.notFollowingBack
   return (
-    <div className="slide-root bg-paper text-ink">
+    <div className="slide-root text-ink" style={{ background: 'linear-gradient(170deg, #e3fff2 0%, #d6efff 55%, #ece0ff 100%)' }}>
       <SlideBody>
         <Rise><Kicker className="text-ink/60">Follower</Kicker></Rise>
         {f.newInYear && (

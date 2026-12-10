@@ -22,7 +22,7 @@ export function CreatorsSlide({ w }: P) {
   const top = list[0]
   const rows = [list.slice(0, 4), list.slice(2, 6), list.slice(1, 5)]
   return (
-    <div className="slide-root bg-ink text-paper">
+    <div className="slide-root text-paper" style={{ background: 'radial-gradient(90% 55% at 100% 0%, #d40fc2 0%, transparent 60%), radial-gradient(90% 60% at 0% 100%, #3d8bff 0%, transparent 60%), linear-gradient(170deg, #1a0b2e, #09090b)' }}>
       <div className="absolute inset-x-0 top-[16cqh] -rotate-6 space-y-[2cqh] opacity-90">
         {rows.map((r, i) => (
           <div key={i} className="overflow-hidden whitespace-nowrap">
@@ -113,7 +113,7 @@ export function EmojiSlide({ w }: P) {
   const s = useStatic()
   const top = e.top[0]
   return (
-    <div className="slide-root bg-sky text-paper">
+    <div className="slide-root text-paper" style={{ background: 'linear-gradient(165deg, #3dc8ff 0%, #3d8bff 35%, #7a3cff 75%, #2b0d6b 100%)' }}>
       <SlideBody>
         <Rise><Kicker className="text-paper/80">Dein Emoji des Jahres</Kicker></Rise>
         <div className="grid flex-1 place-items-center">
@@ -162,7 +162,7 @@ export function AwardsSlide({ awards, title, tone }: { awards: Award[]; title: s
   const dark = tone === 'ink'
   const accents = ['text-pink', 'text-violet', 'text-orange', 'text-magenta']
   return (
-    <div className={`slide-root ${dark ? 'bg-ink text-paper' : 'bg-paper text-ink'}`}>
+    <div className={`slide-root ${dark ? 'text-paper' : 'text-ink'}`} style={{ background: dark ? 'radial-gradient(100% 60% at 100% 0%, #d40fc2 0%, transparent 55%), linear-gradient(170deg, #1a0b2e, #09090b)' : 'linear-gradient(165deg, #fff8e6 0%, #ffe0ee 55%, #e8dcff 100%)' }}>
       <SlideBody>
         <Rise><Kicker className={dark ? 'text-paper/60' : 'text-ink/60'}>Die Auszeichnungen</Kicker></Rise>
         <Lines d={0.1} className="display mt-[1.5cqh] text-[12cqw]" lines={[title]} />
@@ -188,7 +188,7 @@ export function FlagsSlide({ w }: P) {
   const s = useStatic()
   const { n } = usePrivacy()
   return (
-    <div className="slide-root bg-flag text-paper">
+    <div className="slide-root text-paper" style={{ background: 'linear-gradient(160deg, #ff5a3b 0%, #ff2e7e 50%, #8a0f4a 100%)' }}>
       <SlideBody>
         <Rise><Kicker className="text-paper/80">Wir müssen reden</Kicker></Rise>
         <div className="mt-[2cqh] flex items-end gap-[3cqw]">
@@ -220,7 +220,7 @@ export function PersonaSlide({ w }: P) {
   const s = useStatic()
   const p = w.personality
   return (
-    <div className="slide-root bg-ink text-paper">
+    <div className="slide-root text-paper" style={{ background: 'radial-gradient(120% 70% at 50% 0%, #7a3cff 0%, #2b0d6b 45%, #09090b 100%)' }}>
       <motion.div
         className="absolute left-1/2 top-[30%] h-[150cqw] w-[150cqw] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-90 blur-[10cqw]"
         style={{ background: 'conic-gradient(from 0deg, #ffc93d, #ff6b1a, #ff2e7e, #d40fc2, #7a3cff, #4d7cff, #ffc93d)' }}
@@ -322,7 +322,7 @@ export function CardSlide({ w }: P) {
 /* Outro ----------------------------------------------------------------------- */
 export function OutroSlide({ w }: P) {
   return (
-    <div className="slide-root bg-ink text-paper">
+    <div className="slide-root text-paper" style={{ background: 'radial-gradient(90% 60% at 50% 110%, #ff2e7e 0%, transparent 65%), radial-gradient(80% 55% at 0% 0%, #7a3cff 0%, transparent 60%), radial-gradient(70% 50% at 100% 20%, #ff7a1a 0%, transparent 60%), #09090b' }}>
       <SlideBody className="justify-center">
         <Rise><Kicker className="text-paper/60">Das war&apos;s</Kicker></Rise>
         <Lines d={0.15} className="display mt-[2cqh] text-[22cqw]" lines={['Das war', <span key="y" className="bg-gradient-to-r from-sun via-pink to-violet bg-clip-text text-transparent">{w.year}.</span>]} />

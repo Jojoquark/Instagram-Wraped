@@ -18,7 +18,7 @@ export function IntroSlide({ w }: P) {
   const { anon } = usePrivacy()
   const y = String(w.year)
   return (
-    <div className="slide-root bg-ink text-paper">
+    <div className="slide-root text-paper" style={{ background: 'radial-gradient(90% 60% at 15% 5%, #4a0f5f 0%, transparent 60%), radial-gradient(90% 60% at 95% 95%, #6b1030 0%, transparent 60%), #09090b' }}>
       {/* expanding rings */}
       <div className="absolute left-1/2 top-[46%] -translate-x-1/2 -translate-y-1/2">
         {[0, 1, 2, 3].map((i) => (
@@ -38,8 +38,8 @@ export function IntroSlide({ w }: P) {
           <Lines
             className="display text-[37cqw] leading-[0.78]"
             lines={[
-              <span key="a" className="bg-gradient-to-br from-sun via-pink to-violet bg-clip-text text-transparent">{y.slice(0, 2)}</span>,
-              <span key="b" className="bg-gradient-to-br from-pink via-magenta to-violet bg-clip-text text-transparent">{y.slice(2)}</span>,
+              <span key="a" className="grad-text">{y.slice(0, 2)}</span>,
+              <span key="b" className="grad-text [--g1:#ff2e7e] [--g2:#d40fc2] [--g3:#ffc93d]">{y.slice(2)}</span>,
             ]}
           />
         </div>
@@ -66,7 +66,7 @@ export function TotalsSlide({ w }: P) {
     t.storyLikes && { v: t.storyLikes.value, a: 'Stories', b: 'geliked' },
   ].filter(Boolean).slice(0, 4) as { v: number; a: string; b: string }[]
   return (
-    <div className="slide-root bg-paper text-ink">
+    <div className="slide-root text-ink" style={{ background: 'linear-gradient(170deg, #fff4e0 0%, #ffd6e7 55%, #e4d6ff 100%)' }}>
       <SlideBody>
         <Rise><Kicker className="text-ink/60">{w.year} in Zahlen</Kicker></Rise>
         <Rise d={0.1} className="mt-[2.5cqh] text-[10cqw] leading-[0.95]"><Serif>Dieses Jahr hast du …</Serif></Rise>
@@ -95,7 +95,7 @@ export function MessagesSlide({ w }: P) {
   const share = sent / Math.max(1, sent + rec)
   const verdict = share > 0.55 ? 'Du schreibst mehr, als du bekommst.' : share < 0.45 ? 'Du bekommst mehr, als du schreibst.' : 'Perfekt ausbalanciert. Fast verdächtig.'
   return (
-    <div className="slide-root bg-violet text-paper">
+    <div className="slide-root text-paper" style={{ background: 'linear-gradient(160deg, #a56bff 0%, #7a3cff 40%, #d40fc2 100%)' }}>
       <div className="absolute -right-[30cqw] -top-[20cqw] h-[90cqw] w-[90cqw] rounded-full bg-magenta/60 blur-[18cqw]" />
       <SlideBody>
         <Rise><Kicker className="text-paper/70">Direktnachrichten</Kicker></Rise>
@@ -184,7 +184,7 @@ export function Top5Slide({ w }: P) {
   const top = w.dms!.contacts.slice(0, 5)
   const max = top[0].total
   return (
-    <div className="slide-root bg-ink text-paper">
+    <div className="slide-root text-paper" style={{ background: 'radial-gradient(100% 50% at 0% 100%, #ff2e7e55 0%, transparent 60%), linear-gradient(180deg, #0f1440 0%, #1a0b2e 55%, #09090b 100%)' }}>
       <SlideBody>
         <Rise><Kicker className="text-paper/60">Deine Top {top.length}</Kicker></Rise>
         <Lines d={0.1} className="display mt-[2cqh] text-[13cqw]" lines={['Die Leute,', <span key="x">die <Serif className="font-normal tracking-normal">zählen.</Serif></span>]} />
@@ -220,7 +220,7 @@ export function ReelsSlide({ w }: P) {
   const dealer = d.topReelSender
   const target = d.topReelReceiver
   return (
-    <div className="slide-root bg-orange text-ink">
+    <div className="slide-root text-ink" style={{ background: 'linear-gradient(155deg, #ffd23d 0%, #ff8a1a 45%, #ff3d7e 100%)' }}>
       {/* fanned reel cards */}
       <div className="absolute right-[-8cqw] top-[19cqh] h-[56cqw] w-[36cqw]">
         {[0, 1, 2, 3, 4].map((i) => (

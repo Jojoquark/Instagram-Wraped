@@ -43,6 +43,21 @@ export interface NThread {
   reactionsGiven: string[]
 }
 
+/** One of your own comments. The text itself is never stored, only its shape. */
+export interface NComment {
+  t: number
+  /** account whose post/reel you commented on */
+  u?: string
+  /** length in characters (grapheme clusters) */
+  len: number
+  /** emojis used */
+  e?: string[]
+  /** number of @mentions */
+  m?: number
+  /** comment on a reel (reels_comments.json) */
+  reel?: boolean
+}
+
 export interface NTimedOwner {
   t: number
   /** account the interaction refers to (username), if exported */
@@ -60,7 +75,7 @@ export interface NExport {
   threads: NThread[]
   likes: NTimedOwner[]
   likedComments: NTimedOwner[]
-  comments: NTimedOwner[]
+  comments: NComment[]
   saved: NTimedOwner[]
   storyLikes: NTimedOwner[]
   storyInteractions: (NTimedOwner & { kind: string })[]

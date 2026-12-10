@@ -1,5 +1,5 @@
 import { extractEmojis, fixText } from './text'
-import type { MsgKind, NExport, NMessage, NThread, NTimedOwner, SectionKey } from './types'
+import type { MsgKind, NComment, NExport, NMessage, NThread, NTimedOwner, SectionKey } from './types'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type J = any
@@ -130,6 +130,35 @@ export function timedOwners(json: J): NTimedOwner[] {
     const rid = reelId(hrefOf(e))
     if (rid) x.rid = rid
     out.push(x)
+  }
+  return out
+}
+
+const COMMENT_LABEL = /^(comment|kommentar)$/i
+const graphemes = (() => {
+  const Seg = (Intl as unknown as { Segmenter?: new (l?: string, o?: { granularity: string }) => { segment(s: string): Iterable<unknown> } }).Segmenter
+  const seg = Seg ? new Seg(undefined, { granularity: 'grapheme' }) : null
+  return (s: string) => (seg ? [...seg.segment(s)].length : [...s].length)
+})()
+
+/** Own comments: time, account, length, emojis, mentions. The text is read here and dropped. */
+export function ownComments(json: J, reel: boolean): NComment[] {
+  const out: NComment[] = []
+  for (const e of entriesOf(json)) {
+    const t = tsOf(e)
+    if (!t) continue
+    let raw: unknown = e?.string_map_data?.Comment?.value ?? e?.string_map_data?.Kommentar?.value
+    if (raw == null && Array.isArray(e?.label_values)) raw = e.label_values.find((x: J) => typeof x?.label === 'string' && COMMENT_LABEL.test(x.label.trim()))?.value
+    const text = fixText(typeof raw === 'string' ? raw : '')
+    const c: NComment = { t, len: graphemes(text.trim()) }
+    const u = ownerOf(e)
+    if (u) c.u = u
+    const em = extractEmojis(text, 8)
+    if (em.length) c.e = em
+    const mentions = text.match(/@[A-Za-z0-9._]+/g)?.length ?? 0
+    if (mentions) c.m = mentions
+    if (reel) c.reel = true
+    out.push(c)
   }
   return out
 }
@@ -330,7 +359,7 @@ export class ExportBuilder {
         break
       case 'likes': d.likes.push(...timedOwners(json)); break
       case 'likedComments': d.likedComments.push(...timedOwners(json)); break
-      case 'comments': d.comments.push(...timedOwners(json)); break
+      case 'comments': d.comments.push(...ownComments(json, /reels_comments/i.test(path))); break
       case 'saved': d.saved.push(...timedOwners(json)); break
       case 'storyLikes': d.storyLikes.push(...timedOwners(json)); break
       case 'storyInteractions': {

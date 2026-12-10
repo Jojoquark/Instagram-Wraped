@@ -1,5 +1,5 @@
 import type { NExport, NMessage, NTimedOwner } from '../parse/types'
-import { extractEmojis } from '../parse/text'
+import { extractEmojis, normalizeEmoji } from '../parse/text'
 import { compileArtists, type CompiledArtist } from './artists'
 import { computePersonality } from './personality'
 import { DEFAULT_REEL_PREFS, type ArtistHit, type Award, type Contact, type Meta, type Quality, type Ranked, type ReelPrefs, type ReelTime, type Stat, type Wrapped } from './types'
@@ -85,7 +85,7 @@ export function analyze(d: NExport, year: number, prefs: ReelPrefs = DEFAULT_REE
   const start = new Date(year, 0, 1).getTime()
   const end = new Date(year + 1, 0, 1).getTime()
   const inYear = (t: number) => t >= start && t < end
-  const tf = (list: NTimedOwner[]) => list.filter((x) => inYear(x.t))
+  const tf = <T extends { t: number }>(list: T[]) => list.filter((x) => inYear(x.t))
   const tn = (list: number[]) => list.filter(inYear)
 
   // Last timestamp in the export → period label for partial years
@@ -415,6 +415,45 @@ export function analyze(d: NExport, year: number, prefs: ReelPrefs = DEFAULT_REE
   const periodDays = Math.max(1, Math.round(((isPartialYear ? lastTs : end) - start) / DAY))
   w.reelTime = estimateReelTime(d, inYear, me, periodDays, prefs, meta)
 
+  /* -------------------------------- comments ------------------------------- */
+  if (comments.length >= 3) {
+    const src = 'comments/post_comments*.json, reels_comments.json'
+    const byAcc = new Map<string, number>()
+    const emo = new Map<string, number>()
+    const byMonth = Array(12).fill(0) as number[]
+    const byHour = Array(24).fill(0) as number[]
+    let chars = 0, emojiOnly = 0, onReels = 0, mentions = 0, longest = 0
+    for (const c of comments) {
+      if (c.u && c.u !== d.owner.username) byAcc.set(c.u, (byAcc.get(c.u) ?? 0) + 1)
+      for (const e of c.e ?? []) emo.set(e, (emo.get(e) ?? 0) + 1)
+      const dt = new Date(c.t)
+      byMonth[dt.getMonth()]++
+      byHour[dt.getHours()]++
+      chars += c.len
+      longest = Math.max(longest, c.len)
+      if (c.reel) onReels++
+      mentions += c.m ?? 0
+      // emoji-only: every grapheme is an emoji
+      if (c.e?.length && c.len > 0 && c.len <= c.e.length) emojiOnly++
+    }
+    const top = [...byAcc].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 5)
+    const peakMonth = byMonth.indexOf(Math.max(...byMonth))
+    w.comments = {
+      total: stat(comments.length, 'exact', src, 'Alle Kommentare, die du im Zeitraum geschrieben hast.', 'Gelöschte Kommentare sind nicht enthalten.'),
+      onReels,
+      topAccounts: top,
+      topEmojis: [...emo].map(([name, count]) => ({ name: normalizeEmoji(name), count })).sort((a, b) => b.count - a.count).slice(0, 5),
+      avgLength: chars / comments.length,
+      longest,
+      emojiOnlyShare: emojiOnly / comments.length,
+      mentions,
+      byMonth,
+      peakMonth,
+      peakHour: byHour.indexOf(Math.max(...byHour)),
+      meta: meta('exact', src, 'Gezählt aus deinen Kommentaren. Die Texte werden nur beim Einlesen kurz angesehen (Länge, Emojis, Erwähnungen) und nicht gespeichert.'),
+    }
+  }
+
   /* ----------------------- personality, awards, flags ---------------------- */
   w.personality = computePersonality(w, d)
   w.awards = buildAwards(w, meta, likedOwners)
@@ -610,7 +649,8 @@ function estimateReelTime(
   meta: (q: Quality, s: string, m: string, l?: string) => Meta,
 ): ReelTime | undefined {
   const sec = prefs.secPerReel
-  const out: Omit<ReelTime, 'best'> & { best?: ReelTime['best'] } = { prefs, days }
+  const funnel = { liked: 0, saved: 0, sent: 0, received: 0 }
+  const out: Omit<ReelTime, 'best'> & { best?: ReelTime['best'] } = { prefs, days, funnel, topWatched: [] }
   const assumption = `Annahme: Ø ${sec} Sekunden pro Reel (anpassbar).`
 
   // 1. lower bound
@@ -621,7 +661,15 @@ function estimateReelTime(
     if (m.rid) ids.add(m.rid)
     else anonymous++
   }
-  for (const list of [d.likes, d.saved]) for (const x of list) if (x.rid && inYear(x.t)) ids.add(x.rid)
+  funnel.sent = ids.size + anonymous
+  for (const th of d.threads) for (const m of th.messages) if (m.k === 'reel' && m.s !== me && inYear(m.t)) funnel.received++
+  const likedIds = new Set<string>()
+  const savedIds = new Set<string>()
+  for (const x of d.likes) if (x.rid && inYear(x.t)) likedIds.add(x.rid)
+  for (const x of d.saved) if (x.rid && inYear(x.t)) savedIds.add(x.rid)
+  funnel.liked = likedIds.size
+  funnel.saved = savedIds.size
+  for (const id of [...likedIds, ...savedIds]) ids.add(id)
   const reels = ids.size + anonymous
   if (reels >= 5) {
     out.lowerBound = {
@@ -631,6 +679,9 @@ function estimateReelTime(
   }
 
   // 2. rate from the short "videos watched" log
+  const byAuthor = new Map<string, number>()
+  for (const x of d.videosWatched) if (x.u) byAuthor.set(x.u, (byAuthor.get(x.u) ?? 0) + 1)
+  out.topWatched = [...byAuthor].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 5)
   const watched = d.videosWatched.map((x) => x.t).sort((a, b) => a - b)
   if (watched.length >= 10) {
     const from = watched[0]
@@ -652,9 +703,10 @@ function estimateReelTime(
     }
   }
 
-  if (out.manual) out.best = { minutes: out.manual.value.minutes, basis: 'manual', meta: out.manual }
-  else if (out.rate) out.best = { minutes: out.rate.value.minutes, basis: 'rate', meta: out.rate }
-  else if (out.lowerBound) out.best = { minutes: out.lowerBound.value.minutes, basis: 'lower', meta: out.lowerBound }
+  const count = (min: number) => Math.round((min * 60) / sec)
+  if (out.manual) out.best = { minutes: out.manual.value.minutes, count: count(out.manual.value.minutes), basis: 'manual', meta: out.manual }
+  else if (out.rate) out.best = { minutes: out.rate.value.minutes, count: Math.round((out.rate.value.videos / out.rate.value.windowDays) * days), basis: 'rate', meta: out.rate }
+  else if (out.lowerBound) out.best = { minutes: out.lowerBound.value.minutes, count: out.lowerBound.value.reels, basis: 'lower', meta: out.lowerBound }
   return out.best ? (out as ReelTime) : undefined
 }
 

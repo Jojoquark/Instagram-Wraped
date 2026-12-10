@@ -159,9 +159,12 @@ export function demoRawFiles(year = new Date().getFullYear()): Record<string, un
   files[root + 'your_instagram_activity/saved/saved_posts.json'] = {
     saved_saved_media: Array.from({ length: 214 }, () => ({ title: likeOwners[Math.floor(r() * likeOwners.length)], string_map_data: { 'Saved on': { href: 'https://www.instagram.com/p/x/', timestamp: Math.round(seasonal() / 1000) } } })),
   }
-  files[root + 'your_instagram_activity/comments/post_comments_1.json'] = Array.from({ length: 160 }, () => ({
-    string_map_data: { Comment: { value: 'x' }, 'Media Owner': { value: likeOwners[Math.floor(r() * likeOwners.length)] }, Time: { timestamp: Math.round(seasonal() / 1000) } },
-  }))
+  const COMMENTS = ['😂😂😂', '🔥', 'ich kann nicht mehr 😭', '@lena.sommer das sind wir', 'wie unfassbar gut ist das bitte', '❤️', 'needed this today', 'WO IST DAS 😍', '@mo.okafor schau mal', 'bester content auf der app', '👏👏', 'ok aber warum ist das so wahr', 'Rezept bitte!!', '😮‍💨', 'kann ich bestätigen 😅', 'unterschätzt', 'das ist so ein vibe ✨']
+  const comment = () => ({
+    string_map_data: { Comment: { value: mojibake(COMMENTS[Math.floor(r() * r() * COMMENTS.length)]) }, 'Media Owner': { value: likeOwners[Math.floor(r() * r() * likeOwners.length)] }, Time: { timestamp: Math.round(seasonal() / 1000) } },
+  })
+  files[root + 'your_instagram_activity/comments/post_comments_1.json'] = Array.from({ length: 160 }, comment)
+  files[root + 'your_instagram_activity/comments/reels_comments.json'] = { comments_reels_comments: Array.from({ length: 118 }, comment) }
   const storyOwners = ['lena.sommer', 'mo.okafor', 'aylin.k', 'jonas.brandt', 'noah.w', 'sophie.l']
   files[root + 'your_instagram_activity/story_interactions/story_likes.json'] = {
     story_activities_story_likes: Array.from({ length: 640 }, () => ({ title: storyOwners[Math.floor(r() * r() * storyOwners.length)], string_list_data: [{ timestamp: Math.round(seasonal() / 1000) }] })),

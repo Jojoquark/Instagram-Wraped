@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Loader2, Maximize, Minimize, Pause, Play, Share2, SkipForward, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Loader2, Maximize, Minimize, Pause, Play, Share2, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Particles } from '../components/Particles'
 import { QualityBadge } from '../components/QualityBadge'
@@ -7,6 +7,8 @@ import type { Wrapped } from '../lib/analyze/types'
 import { buildAliaser, PrivacyContext } from '../lib/anonymize'
 import { EASE, usePrefersReducedMotion } from '../lib/motion'
 import { shareOrDownload } from '../lib/share'
+import { moodFor, sound } from '../lib/audio'
+import { Aurora } from './Aurora'
 import { useExporter } from './Exporter'
 import { buildSlides, type SlideDef } from './slides'
 
@@ -31,6 +33,29 @@ export default function Story({ w, isDemo, onClose }: Props) {
   const privacy = useMemo(() => ({ anon, n: anon ? buildAliaser(w) : (s: string) => s }), [anon, w])
   const exporter = useExporter(w)
   const stopped = paused || held || shareOpen || coach
+  const [muted, setMutedState] = useState(sound.muted)
+  useEffect(() => sound.subscribe(() => setMutedState(sound.muted)), [])
+  const toggleMute = useCallback(() => sound.setMuted(!sound.muted), [])
+
+  // soundtrack: starts with the story (the click that opened it counts as the user gesture)
+  useEffect(() => {
+    sound.start(moodFor(slides[0].id, slides[0].tone))
+    const unlock = () => sound.unlock()
+    window.addEventListener('pointerdown', unlock)
+    window.addEventListener('keydown', unlock)
+    return () => { sound.stop(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock) }
+  }, [slides])
+  const prevIdx = useRef(0)
+  useEffect(() => {
+    sound.setMood(moodFor(slide.id, slide.tone))
+    if (idx === prevIdx.current) return
+    sound.whoosh(idx > prevIdx.current ? 1 : -1)
+    prevIdx.current = idx
+    if (idx === slides.length - 1) { const t = window.setTimeout(() => sound.finale(), 500); return () => clearTimeout(t) }
+    const t = window.setTimeout(() => sound.reveal(), 750)
+    return () => clearTimeout(t)
+  }, [idx, slide.id, slide.tone, slides.length])
+  useEffect(() => { sound.duck(paused || shareOpen || coach) }, [paused, shareOpen, coach])
 
   const next = useCallback(() => setIdx((i) => (i < slides.length - 1 ? i + 1 : i)), [slides.length])
   const prev = useCallback(() => setIdx((i) => Math.max(0, i - 1)), [])
@@ -47,6 +72,7 @@ export default function Story({ w, isDemo, onClose }: Props) {
       else if (e.key === 'Escape') onClose()
       else if (e.key === 'f') toggleFs()
       else if (e.key === 'a') setAnon((a) => !a)
+      else if (e.key === 'm') sound.setMuted(!sound.muted)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -131,7 +157,10 @@ export default function Story({ w, isDemo, onClose }: Props) {
                 exit={{ opacity: 0, scale: reduced ? 1 : 0.98 }}
                 transition={{ duration: 0.55, ease: EASE }}
               >
-                {slide.render()}
+                <motion.div className="absolute inset-0" initial={{ scale: 1 }} animate={{ scale: reduced ? 1 : 1.035 }} transition={{ duration: slide.duration / 1000 + 2, ease: 'linear' }}>
+                  {slide.render()}
+                </motion.div>
+                <Aurora colors={slide.glow ?? slide.particles} tone={slide.tone} paused={stopped} />
                 {slide.particles.length > 0 && <Particles colors={slide.particles} density={0.4} interactive={false} speed={0.8} />}
               </motion.div>
             </AnimatePresence>
@@ -158,12 +187,13 @@ export default function Story({ w, isDemo, onClose }: Props) {
                 ))}
               </div>
               <div className="mt-2.5 flex items-center justify-between">
-                <div className="flex min-w-0 items-center gap-2 font-grotesk text-[11px] uppercase tracking-[0.16em] opacity-80 @max-[20rem]:hidden">
+                <div className="flex min-w-0 items-center gap-2 whitespace-nowrap font-grotesk text-[11px] uppercase tracking-[0.16em] opacity-80 @max-[22rem]:hidden">
                   <span>Wrapped {w.year}</span>
                   {isDemo && <span className="rounded-full bg-current/15 px-2 py-0.5 ring-1 ring-current/30">Demo</span>}
                 </div>
                 <div className="ml-auto flex items-center gap-0.5">
-                  <IconBtn label={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'} onClick={() => setPaused((p) => !p)}>{paused ? <Play className="h-[18px] w-[18px]" /> : <Pause className="h-[18px] w-[18px]" />}</IconBtn>
+                  <IconBtn label={muted ? 'Ton an (M)' : 'Ton aus (M)'} onClick={toggleMute} active={muted}>{muted ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}</IconBtn>
+                  <IconBtn label={paused ? 'Fortsetzen (Leertaste)' : 'Pausieren (Leertaste)'} onClick={() => { sound.click(); setPaused((p) => !p) }}>{paused ? <Play className="h-[18px] w-[18px]" /> : <Pause className="h-[18px] w-[18px]" />}</IconBtn>
                   <IconBtn label={anon ? 'Namen anzeigen (A)' : 'Namen anonymisieren (A)'} onClick={() => setAnon((a) => !a)} active={anon} className="@max-[15rem]:hidden">{anon ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}</IconBtn>
                   <IconBtn label="Teilen" onClick={() => setShareOpen(true)}><Share2 className="h-[18px] w-[18px]" /></IconBtn>
                   {document.fullscreenEnabled && <IconBtn label="Vollbild (F)" onClick={toggleFs} className="hidden sm:grid @max-[18rem]:hidden">{fs ? <Minimize className="h-[18px] w-[18px]" /> : <Maximize className="h-[18px] w-[18px]" />}</IconBtn>}
@@ -210,7 +240,7 @@ export default function Story({ w, isDemo, onClose }: Props) {
             <div className="mt-auto space-y-1.5 font-grotesk text-xs text-mute">
               <div><Kbd>←</Kbd> <Kbd>→</Kbd> navigieren</div>
               <div><Kbd>Leertaste</Kbd> pausieren</div>
-              <div><Kbd>A</Kbd> anonymisieren · <Kbd>F</Kbd> Vollbild</div>
+              <div><Kbd>A</Kbd> anonymisieren · <Kbd>F</Kbd> Vollbild · <Kbd>M</Kbd> Ton</div>
               <div><Kbd>Esc</Kbd> zur Übersicht</div>
             </div>
             <button onClick={onClose} className="inline-flex items-center gap-2 self-start text-sm text-paper/70 transition hover:text-paper">
@@ -279,6 +309,7 @@ export function ShareSheet({ open, onClose, slides, current, anon, setAnon, expo
       const blobs = await exporter.run(list, anon)
       const res = await shareOrDownload(blobs.map((b, i) => ({ blob: b, name: `wrapped-${String(i + 1).padStart(2, '0')}-${list[i].id}.png` })), label)
       setStatus(res === 'shared' ? 'Geteilt ✓' : 'Gespeichert ✓')
+      sound.finale()
       setTimeout(() => setStatus(null), 2200)
     } catch (e) {
       setStatus(`Fehler: ${(e as Error).message}`)

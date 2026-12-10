@@ -2,7 +2,8 @@ import type { ReactElement } from 'react'
 import type { Meta, Wrapped } from '../lib/analyze/types'
 import { AwardsSlide, CardSlide, CreatorsSlide, EmojiSlide, FlagsSlide, MusicSlide, OutroSlide, PersonaSlide, pickAwards } from './slides/fun'
 import { IntroSlide, MessagesSlide, ReelsSlide, SpouseSlide, Top5Slide, TotalsSlide } from './slides/people'
-import { ReelTimeSlide } from './slides/reeltime'
+import { ReelCountSlide, ReelTimeSlide } from './slides/reeltime'
+import { CommentsSlide } from './slides/comments'
 import { ClockSlide, FollowersSlide, MarathonSlide, MonthsSlide, StoriesSlide, StreakSlide } from './slides/time'
 
 export interface SlideDef {
@@ -14,6 +15,8 @@ export interface SlideDef {
   particles: string[]
   duration: number
   render: () => ReactElement
+  /** colours for the moving gradient light (defaults to particles / tone) */
+  glow?: string[]
   /** quality metadata for the "how was this calculated" panel */
   meta?: Meta[]
 }
@@ -47,8 +50,10 @@ export function buildSlides(w: Wrapped): SlideDef[] {
     add({ id: 'reels', label: 'Reels', tone: 'dark', particles: [], render: () => <ReelsSlide w={w} />, meta: [dms.reelsReceived, dms.reelsSent] })
 
   const rt = w.reelTime
-  if (rt && rt.best.minutes >= 10)
+  if (rt && rt.best.minutes >= 10) {
+    add({ id: 'reelcount', label: 'Reels gesehen', tone: 'light', particles: [], glow: ['#ffc93d', '#ff2e7e', '#7a3cff'], duration: 10000, render: () => <ReelCountSlide w={w} />, meta: [rt.best.meta] })
     add({ id: 'reeltime', label: 'Reel-Zeit', tone: 'light', particles: [], duration: 10000, render: () => <ReelTimeSlide w={w} />, meta: [rt.best.meta] })
+  }
 
   if (w.activity)
     add({ id: 'clock', label: 'Uhrzeit', tone: 'light', particles: ['#ffffff', '#4d7cff'], render: () => <ClockSlide w={w} />, meta: [w.activity.peakHour, ...(dms ? [dms.nightShare] : [])] })
@@ -75,6 +80,9 @@ export function buildSlides(w: Wrapped): SlideDef[] {
     add({ id: 'followers', label: 'Follower', tone: 'dark', particles: [], render: () => <FollowersSlide w={w} />, meta: [f.newInYear, f.mutual, f.atStart].filter(Boolean) as Meta[] })
 
   const c = w.creators
+  if (w.comments && w.comments.total.value >= 10)
+    add({ id: 'comments', label: 'Kommentare', tone: 'light', particles: [], glow: ['#3dc8ff', '#ff2e7e', '#ffc93d'], duration: 9500, render: () => <CommentsSlide w={w} />, meta: [w.comments.total, w.comments.meta] })
+
   if (c && (c.shared.length >= 3 || c.liked.length >= 3))
     add({ id: 'creators', label: 'Accounts', tone: 'light', particles: [], render: () => <CreatorsSlide w={w} />, meta: [c.meta] })
 

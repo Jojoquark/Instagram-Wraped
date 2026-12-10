@@ -144,3 +144,20 @@ describe('contact usernames and profile photo', () => {
     expect(d.owner.photo).toBe('data:image/jpeg;base64,' + btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 9, 9, 9)))
   })
 })
+
+describe('comments', () => {
+  it('keeps only the shape of comments, never the text', async () => {
+    const entry = (v: string, ts: number) => ({ string_map_data: { Comment: { value: mojibake(v) }, 'Media Owner': { value: 'some.account' }, Time: { timestamp: ts } } })
+    const zip = zipSync({
+      'your_instagram_activity/comments/post_comments_1.json': strToU8(JSON.stringify([entry('geheimer text @freund 😂', 1767225600 + 86400)])),
+      'your_instagram_activity/comments/reels_comments.json': strToU8(JSON.stringify({ comments_reels_comments: [entry('🔥🔥', 1767225600 + 2 * 86400)] })),
+    })
+    const d = await ingest([{ file: new File([zip], 'a.zip'), path: 'a.zip' }], () => {})
+    expect(d.comments).toHaveLength(2)
+    expect(JSON.stringify(d)).not.toContain('geheimer')
+    const post = d.comments.find((c) => !c.reel)!
+    expect(post).toMatchObject({ u: 'some.account', len: 23, m: 1 })
+    expect(post.e).toEqual(['😂'])
+    expect(d.comments.find((c) => c.reel)!.len).toBe(2)
+  })
+})
