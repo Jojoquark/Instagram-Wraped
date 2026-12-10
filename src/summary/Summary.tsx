@@ -68,7 +68,7 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
         {/* top bar */}
         <header className="sticky top-0 z-30 border-b border-white/10 bg-ink/80 backdrop-blur-xl">
           <div className="mx-auto flex max-w-[96rem] items-center justify-between gap-3 px-gutter py-3">
-            <button onClick={onHome} aria-label="Zur Startseite" className="shrink-0"><Wordmark className="[&>span:last-child]:hidden tab:[&>span:last-child]:inline" /></button>
+            <button onClick={onHome} aria-label="Zur Startseite" className="flex shrink-0 items-center"><Wordmark className="[&>span:last-child]:hidden tab:[&>span:last-child]:inline" /></button>
             <div className="no-scrollbar flex items-center gap-1 overflow-x-auto">
               <TopBtn onClick={onReplay} icon={<Play className="h-4 w-4" />}>Story</TopBtn>
               <TopBtn onClick={() => setShare(true)} icon={<Share2 className="h-4 w-4" />}>Teilen</TopBtn>

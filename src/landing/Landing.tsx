@@ -56,7 +56,7 @@ function Nav() {
   return (
     <header className="fixed inset-x-0 top-0 z-40">
       <div className="mx-auto flex max-w-[110rem] items-center justify-between px-gutter py-4">
-        <a href="#top" aria-label="Instagram Wrapped – Start" className="rounded-full bg-ink py-1.5 pl-2 pr-4 ring-1 ring-white/10 shadow-[0_8px_30px_rgba(0,0,0,.5)]"><Wordmark /></a>
+        <a href="#top" aria-label="Instagram Wrapped – Start" className="inline-flex h-11 items-center rounded-full bg-ink pl-2 pr-4 ring-1 ring-white/10 shadow-[0_8px_30px_rgba(0,0,0,.5)]"><Wordmark /></a>
         <nav className="flex items-center gap-1 rounded-full bg-ink p-1 text-sm ring-1 ring-white/10 shadow-[0_8px_30px_rgba(0,0,0,.5)]">
           <a href="#how" className="hidden rounded-full px-4 py-2 text-paper/70 transition hover:text-paper tab:block">So geht&apos;s</a>
           <a href="#privacy" className="hidden rounded-full px-4 py-2 text-paper/70 transition hover:text-paper tab:block">Datenschutz</a>
