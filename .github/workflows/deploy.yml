@@ -49,10 +49,27 @@ jobs:
     permissions:
       pages: write
       id-token: write
+      actions: read
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # If Settings → Pages → Source is still "Deploy from a branch", GitHub runs its own
+      # "pages build and deployment" for the same commit and would publish the raw sources
+      # (page stuck on "lädt …"). Wait for it so this deploy always lands last.
+      # With Source = "GitHub Actions" that run does not exist and this step ends after ~30 s.
+      - name: Wait for GitHub's branch-based Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 40); do
+            busy=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=${{ github.sha }}&per_page=20" \
+              --jq '[.workflow_runs[] | select(.name == "pages build and deployment" and .status != "completed")] | length')
+            echo "branch-based Pages runs still running: $busy"
+            if [ "$busy" = "0" ] && [ "$i" -gt 3 ]; then break; fi
+            sleep 10
+          done
+
       - id: deploy
         name: Deploy
         uses: actions/deploy-pages@v4
