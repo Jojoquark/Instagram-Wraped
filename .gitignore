@@ -6,3 +6,4 @@ dist
 *.zip
 instagram-*/
 test-results
+*.tsbuildinfo
