@@ -56,8 +56,8 @@ function Nav() {
   return (
     <header className="fixed inset-x-0 top-0 z-40">
       <div className="mx-auto flex max-w-[110rem] items-center justify-between px-gutter py-4">
-        <a href="#top" aria-label="Instagram Wrapped – Start" className="rounded-full bg-ink/40 py-1.5 pr-3 backdrop-blur-md"><Wordmark /></a>
-        <nav className="flex items-center gap-1 rounded-full bg-ink/40 p-1 text-sm backdrop-blur-md">
+        <a href="#top" aria-label="Instagram Wrapped – Start" className="rounded-full bg-ink py-1.5 pl-2 pr-4 ring-1 ring-white/10 shadow-[0_8px_30px_rgba(0,0,0,.5)]"><Wordmark /></a>
+        <nav className="flex items-center gap-1 rounded-full bg-ink p-1 text-sm ring-1 ring-white/10 shadow-[0_8px_30px_rgba(0,0,0,.5)]">
           <a href="#how" className="hidden rounded-full px-4 py-2 text-paper/70 transition hover:text-paper tab:block">So geht&apos;s</a>
           <a href="#privacy" className="hidden rounded-full px-4 py-2 text-paper/70 transition hover:text-paper tab:block">Datenschutz</a>
           <a href="#hilfe" className="rounded-full px-4 py-2 text-paper/70 transition hover:text-paper">Hilfe</a>
@@ -355,7 +355,7 @@ const FAQ: { q: string; a: string }[] = [
   { q: 'Ist das sicher? Bekommt jemand meine Nachrichten zu sehen?', a: 'Nein. Deine Datei wird nur auf deinem eigenen Gerät gelesen und nirgendwohin geschickt. Nachrichtentexte werden nicht einmal gespeichert, wir zählen nur, wann und mit wem du geschrieben hast.' },
   { q: 'Woher kommen die Profilbilder meiner Freunde?', a: 'Instagram packt sie nicht in den Export. Deshalb holen wir die öffentlichen Bilder über den Dienst unavatar.io. Dafür wird nur der Benutzername geschickt. Willst du das nicht, nimm vor dem Start den Haken bei „Profilbilder deiner Kontakte laden“ raus oder schalte es in der Übersicht aus. Klappt es bei jemandem nicht, z. B. weil wir den Benutzernamen nicht sicher erkennen, zeigen wir Initialen.' },
   { q: 'Muss ich mich anmelden oder mein Instagram-Passwort eingeben?', a: 'Nein, niemals. Hier gibt es kein Login. Dein Passwort gibst du nur bei Instagram selbst ein, wenn du dort den Export herunterlädst.' },
-  { q: 'Wie lange dauert es, bis ich meine Daten bekomme?', a: 'Das entscheidet Instagram. Oft sind es Minuten bis wenige Stunden, bei großen Konten auch mal ein paar Tage. Du bekommst eine E-Mail, sobald alles bereit ist.' },
+  { q: 'Wie lange dauert es, bis ich meine Daten bekomme? Geht das schneller?', a: 'Das entscheidet Instagram, oft Minuten bis wenige Stunden, bei großen Konten auch mal ein paar Tage. Schneller geht es, wenn du weniger anforderst: Zeitraum „Letztes Jahr“, Medienqualität „Niedrig“ und bei „Informationen anpassen“ nur die Punkte aus dem Turbo-Tipp in der Anleitung. Fotos und Videos brauchen wir nicht. Du bekommst eine E-Mail, sobald alles bereit ist.' },
   { q: 'Ich finde die E-Mail von Instagram nicht.', a: 'Schau im Spam-Ordner nach. Du kannst auch einfach wieder über den Link „Export bei Instagram öffnen“ (oben bei Los geht’s) gehen. Dort steht der fertige Export mit einem „Herunterladen“-Knopf.' },
   { q: 'Wo ist die Datei auf meinem iPhone?', a: 'In der App „Dateien“ unter „Downloads“. Wenn du hier auf „Datei auswählen“ tippst, öffnet sich genau diese App. Tippe dort einfach auf die ZIP-Datei.' },
   { q: 'Es kommt eine Fehlermeldung „HTML-Format“.', a: 'Dann hast du beim Export „HTML“ statt „JSON“ gewählt. Fordere den Export einfach noch einmal an und wähle bei „Format“ JSON. Das ist der einzige Fehler, der einen neuen Export braucht.' },

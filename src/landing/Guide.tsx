@@ -15,9 +15,22 @@ const COMMON: Step[] = [
   { t: 'Wähle „Deine Informationen und Berechtigungen“', en: 'Your information and permissions' },
   { t: 'Wähle „Deine Informationen exportieren“ und dann „Export erstellen“', en: 'Export your information → Create export', d: 'In älteren Versionen heißt es „Informationen herunterladen“.' },
   { t: 'Wähle dein Instagram-Profil und dann „Auf Gerät exportieren“', en: 'Export to device' },
-  { t: 'Stell drei Dinge ein', d: 'Zeitraum: „Gesamter Zeitraum“ · Format: „JSON“ · Medienqualität: „Niedrig“. Was JSON ist, musst du nicht wissen. Wichtig ist nur, dass dort JSON steht und nicht HTML.' },
+  { t: 'Stell drei Dinge ein', d: 'Zeitraum: „Letztes Jahr“ (oder „Gesamter Zeitraum“ für frühere Jahre) · Format: „JSON“ · Medienqualität: „Niedrig“. Was JSON ist, musst du nicht wissen. Wichtig ist nur, dass dort JSON steht und nicht HTML. Willst du es schneller? Siehe „Turbo-Tipp“ unten.' },
   { t: 'Wähle „Export starten“', en: 'Start export', d: 'Jetzt heißt es warten. Instagram schickt dir eine E-Mail, wenn alles fertig ist. Meist dauert das Minuten bis Stunden, manchmal ein paar Tage.' },
   { t: 'Datei herunterladen', d: 'Öffne wieder „Deine Informationen exportieren“ und wähle beim fertigen Export „Herunterladen“. Instagram fragt dabei evtl. nach deinem Passwort. Das passiert bei Instagram, nicht hier.' },
+]
+
+/** Categories the analysis actually reads (names as in Meta's export dialog, 2026). */
+const FAST = [
+  'Nachrichten',
+  'Follower und gefolgte Personen',
+  'Likes',
+  'Kommentare',
+  'Gespeicherte Inhalte',
+  'Story-Interaktionen',
+  'Inhalte (für deine Story- und Beitragszahlen)',
+  'Werbeinformationen (für die Reel-Schätzung)',
+  'Persönliche Informationen (für dein Profilbild)',
 ]
 
 const DEVICES = {
@@ -101,8 +114,22 @@ export function Guide() {
         <Explain title="Was ist eine ZIP-Datei?">Ein „Paket“, in dem alle deine Daten stecken. Du musst es nicht öffnen oder entpacken. Lade es einfach so hoch, wie es ist.</Explain>
         <Explain title="Mehrere Dateien bekommen?">Bei vielen Daten teilt Instagram den Export in mehrere Teile. Wähle einfach alle gleichzeitig aus.</Explain>
       </div>
-      <p className="mt-6 text-sm leading-relaxed text-paper/65">
-        Tipp: Wenn Instagram fragt, welche Infos du willst, nimm am besten <b className="text-paper/90">alle</b>. Fehlt etwas, ist das nicht schlimm, dann zeigen wir die passenden Seiten einfach nicht.
+      <div className="mt-6 rounded-2xl bg-sun/10 p-5 ring-1 ring-sun/30">
+        <div className="font-semibold">⚡ Turbo-Tipp: so geht der Export schneller</div>
+        <p className="mt-1 text-sm leading-relaxed text-paper/75">
+          Wie lange Instagram braucht, hängt vor allem von der Menge ab. Fotos und Videos machen den Export riesig und langsam, für dein Wrapped brauchen wir sie aber nicht.
+          Statt „Alle Informationen“ wählst du bei „Informationen anpassen“ nur diese Punkte aus:
+        </p>
+        <ul className="mt-3 grid gap-x-6 gap-y-1 text-sm text-paper/85 tab:grid-cols-2">
+          {FAST.map((x) => <li key={x} className="flex gap-2"><span className="text-sun">✓</span>{x}</li>)}
+        </ul>
+        <p className="mt-3 text-sm leading-relaxed text-paper/75">
+          Dazu Zeitraum <b className="text-paper">„Letztes Jahr“</b> und Medienqualität <b className="text-paper">„Niedrig“</b>. So ist der Export oft schon nach Minuten statt Stunden fertig und viel kleiner.
+          Lass einen Punkt weg, fehlt nur die passende Seite, sonst nichts.
+        </p>
+      </div>
+      <p className="mt-4 text-sm leading-relaxed text-paper/65">
+        Wichtig: Der Download-Link gilt nur wenige Tage. Lade die Datei am besten gleich herunter, wenn die E-Mail kommt.
       </p>
     </div>
   )
