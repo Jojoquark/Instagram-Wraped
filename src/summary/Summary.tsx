@@ -128,10 +128,10 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
               {!isDemo && (
                 <div className="mb-6 flex flex-col gap-3 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10 tab:flex-row tab:items-center tab:justify-between">
                   <p className="text-sm leading-relaxed text-paper/70">
-                    <b className="text-paper">Profilbilder {remoteAvatars ? 'werden geladen' : 'anzeigen?'}</b> Instagram packt sie nicht in den Export. Wir holen die öffentlichen Bilder über {AVATAR_HOST}. Dafür gehen nur Benutzernamen raus, keine Nachrichten. Ohne erkannten Benutzernamen zeigen wir Initialen.
+                    <b className="text-paper">Profilbilder {remoteAvatars ? 'werden geladen.' : 'sind aus.'}</b> Instagram packt sie nicht in den Export. Wir holen die öffentlichen Bilder über {AVATAR_HOST}. Dafür gehen nur Benutzernamen raus, keine Nachrichten. Ohne erkannten Benutzernamen zeigen wir Initialen.
                   </p>
                   <button onClick={() => onRemoteAvatars(!remoteAvatars)} className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition ${remoteAvatars ? 'text-paper/80 ring-1 ring-white/20 hover:text-paper' : 'bg-paper text-ink hover:bg-white'}`}>
-                    {remoteAvatars ? 'Ausschalten' : 'Profilbilder laden'}
+                    {remoteAvatars ? 'Profilbilder ausschalten' : 'Profilbilder laden'}
                   </button>
                 </div>
               )}

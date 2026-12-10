@@ -62,7 +62,9 @@ export default function App() {
   const wipe = useCallback(async () => {
     await deleteLocal()
     try { localStorage.removeItem('iw-reel-prefs'); localStorage.removeItem('iw-coach') } catch { /* ignore */ }
-    setRemoteAvatars(true)
+    setRemoteAvatarsState(true)
+    clearAvatarCache()
+    try { localStorage.removeItem('iw-remote-avatars') } catch { /* ignore */ }
     setReelPrefs(DEFAULT_REEL_PREFS)
     setSaved(null)
     setData(null)

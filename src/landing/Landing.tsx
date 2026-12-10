@@ -304,7 +304,7 @@ function StoryRail({ slides, onDemo }: { slides: ReturnType<typeof buildSlides>;
 function Privacy() {
   const points = [
     { i: Cpu, t: 'Verarbeitung im Browser', d: 'Deine Datei wird direkt auf deinem Handy oder Computer ausgewertet. Es gibt keinen Server, der deine Daten sehen könnte.' },
-    { i: WifiOff, t: 'Keine Uploads, kein Tracking', d: 'Keine Werbung, keine Cookies, keine Zähler. Die Seite ist technisch so eingestellt, dass sie nichts nach außen schicken kann. Einzige Ausnahme, nur wenn du es erlaubst: Profilbilder deiner Kontakte werden über unavatar.io geladen. Dafür gehen nur Benutzernamen raus.' },
+    { i: WifiOff, t: 'Keine Uploads, kein Tracking', d: 'Keine Werbung, keine Cookies, keine Zähler. Die Seite ist technisch so eingestellt, dass sie nichts nach außen schicken kann. Einzige Ausnahme: Profilbilder deiner Kontakte werden über unavatar.io geladen. Dafür gehen nur Benutzernamen raus, keine Nachrichten. Das kannst du vor dem Start oder in der Übersicht abschalten.' },
     { i: EyeOff, t: 'Keine Nachrichtentexte', d: 'Gelesen werden Zeitpunkte, Absender:innen und Nachrichtentypen. Was ihr euch geschrieben habt, wird weder gespeichert noch angezeigt.' },
     { i: Trash2, t: 'Volle Kontrolle', d: 'Standardmäßig wird nichts gespeichert. Speichern auf dem Gerät ist optional und mit einem Klick wieder gelöscht.' },
   ]
@@ -353,7 +353,7 @@ function ImportSection({ onReady }: { onReady: Props['onReady'] }) {
 /* ---------------------------------- help --------------------------------- */
 const FAQ: { q: string; a: string }[] = [
   { q: 'Ist das sicher? Bekommt jemand meine Nachrichten zu sehen?', a: 'Nein. Deine Datei wird nur auf deinem eigenen Gerät gelesen und nirgendwohin geschickt. Nachrichtentexte werden nicht einmal gespeichert, wir zählen nur, wann und mit wem du geschrieben hast.' },
-  { q: 'Warum sehe ich die Profilbilder meiner Freunde nicht?', a: 'Instagram packt sie nicht in den Export. Wenn du beim Start „Profilbilder deiner Kontakte laden“ anhakst (oder später in der Übersicht), holen wir die öffentlichen Bilder über den Dienst unavatar.io. Klappt das bei jemandem nicht, z. B. weil wir den Benutzernamen nicht sicher erkennen, zeigen wir Initialen.' },
+  { q: 'Woher kommen die Profilbilder meiner Freunde?', a: 'Instagram packt sie nicht in den Export. Deshalb holen wir die öffentlichen Bilder über den Dienst unavatar.io. Dafür wird nur der Benutzername geschickt. Willst du das nicht, nimm vor dem Start den Haken bei „Profilbilder deiner Kontakte laden“ raus oder schalte es in der Übersicht aus. Klappt es bei jemandem nicht, z. B. weil wir den Benutzernamen nicht sicher erkennen, zeigen wir Initialen.' },
   { q: 'Muss ich mich anmelden oder mein Instagram-Passwort eingeben?', a: 'Nein, niemals. Hier gibt es kein Login. Dein Passwort gibst du nur bei Instagram selbst ein, wenn du dort den Export herunterlädst.' },
   { q: 'Wie lange dauert es, bis ich meine Daten bekomme?', a: 'Das entscheidet Instagram. Oft sind es Minuten bis wenige Stunden, bei großen Konten auch mal ein paar Tage. Du bekommst eine E-Mail, sobald alles bereit ist.' },
   { q: 'Ich finde die E-Mail von Instagram nicht.', a: 'Schau im Spam-Ordner nach. Du kannst auch einfach wieder über den Link „Export bei Instagram öffnen“ (oben bei Los geht’s) gehen. Dort steht der fertige Export mit einem „Herunterladen“-Knopf.' },

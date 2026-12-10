@@ -9,7 +9,7 @@
 - Teilen als 1080×1920-PNG (Instagram-Story-Format), einzeln, als Zusammenfassung oder alle als ZIP, optional anonymisiert
 - **Reel-Zeit**: ungefähre Stunden, die du Reels geschaut hast (Schätzung, siehe unten), in der Übersicht mit eigener Bildschirmzeit verfeinerbar
 - Auch für Nicht-Techniker: Schritt-für-Schritt-Anleitung für Handy und Computer, Hilfe/FAQ, Erklärung der Story-Bedienung beim ersten Start, keine Fachbegriffe
-- Dein eigenes Profilbild aus dem Export (`media/profile/…`) im Intro, auf der Zusammenfassungskarte und in der Übersicht. Bilder anderer Personen enthält der Export nicht. Sie werden optional über unavatar.io geladen. Ein Benutzername wird nur zugeordnet, wenn der Chat-Ordnername einem Account aus deinen Followern, Gefolgten oder Interaktionen entspricht; sonst erscheinen Initialen.
+- Dein eigenes Profilbild aus dem Export (`media/profile/…`) im Intro, auf der Zusammenfassungskarte und in der Übersicht. Bilder anderer Personen enthält der Export nicht. Sie werden standardmäßig über unavatar.io geladen (abschaltbar). Ein Benutzername wird nur zugeordnet, wenn der Chat-Ordnername einem Account aus deinen Followern, Gefolgten oder Interaktionen entspricht; sonst erscheinen Initialen.
 - **Soundtrack & Sound-Effekte**, live im Browser synthetisiert (Web Audio, keine Audiodateien, keine Lizenzfragen): Beat wechselt die Stimmung je Slide, Whoosh beim Wechseln, Ding wenn die Zahl landet. Stumm per Lautsprecher-Button oder Taste M
 - **Reels im Fokus**: geschätzte Anzahl gesehener Reels, pro Tag, Daumen-Strecke, „Von 100 Reels hast du … geliked/verschickt“, zuletzt meistgeschauter Account
 - **Kommentare**: Anzahl, unter Reels, wo du am meisten kommentierst, Ø Länge, Emoji-Anteil, Lieblings-Emoji, Stil. Texte werden nur beim Einlesen vermessen und nie gespeichert
@@ -21,7 +21,7 @@
 | | |
 |---|---|
 | Verarbeitung | ZIP-Streaming und Auswertung in einem Web Worker im Browser. Es gibt keinen Server. |
-| Netzwerk | Strenge Content-Security-Policy (`default-src 'self'`): Die Seite kann keine Daten an fremde Server senden. Einzige Ausnahme ist `connect-src https://unavatar.io` für optionale Profilbilder (nur nach Zustimmung, nur Benutzernamen, nie im Demo- oder Anonym-Modus). Schriften sind selbst gehostet. |
+| Netzwerk | Strenge Content-Security-Policy (`default-src 'self'`): Die Seite kann keine Daten an fremde Server senden. Einzige Ausnahme ist `connect-src https://unavatar.io` für Profilbilder anderer Accounts (standardmäßig an, abschaltbar beim Import und in der Übersicht; nur Benutzernamen, nie im Demo- oder Anonym-Modus). Schriften sind selbst gehostet. |
 | Inhalte | Nachrichtentexte und Kommentartexte werden nie gespeichert (bei Kommentaren nur Länge, Emojis, Anzahl Erwähnungen). Erfasst werden Zeitpunkt, Absender:in, Nachrichtentyp und Emoji-Zählungen der eigenen Nachrichten. |
 | Speicherung | Standardmäßig nur im Arbeitsspeicher. Optional „Auf diesem Gerät merken“ (IndexedDB, reduzierte Daten), jederzeit löschbar. |
 | Sicherheit | Nur bekannte JSON-Dateien werden entpackt (Medien werden übersprungen), mit Größenlimits pro Datei (512 MB) und insgesamt (3 GB), robust gegen kaputte Dateien. |
