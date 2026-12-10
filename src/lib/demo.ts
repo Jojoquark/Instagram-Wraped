@@ -148,12 +148,15 @@ export function demoRawFiles(year = new Date().getFullYear()): Record<string, un
 
   // ---- likes, saved, comments, story likes
   const likeOwners = ['katzencontent', 'apache_207', 'travel.frames', 'lena.sommer', 'mo.okafor', 'foodie.berlin', 'memes.de', 'ninachuba', 'kendricklamar', 'aylin.k']
+  const likedReels: { href: string; t: number }[] = []
   files[root + 'your_instagram_activity/likes/liked_posts.json'] = {
     likes_media_likes: Array.from({ length: 2600 }, () => {
       const o = likeOwners[Math.floor(r() * r() * likeOwners.length)]
       const t = seasonal()
       const kind = r() < 0.45 ? 'reel' : 'p'
-      return { title: o, string_list_data: [{ href: `https://www.instagram.com/${kind}/${Math.floor(r() * 1e12).toString(36)}/`, value: '👍', timestamp: Math.round(t / 1000) }] }
+      const href = `https://www.instagram.com/${kind}/${Math.floor(r() * 1e12).toString(36)}/`
+      if (kind === 'reel') likedReels.push({ href, t })
+      return { title: o, string_list_data: [{ href, value: '👍', timestamp: Math.round(t / 1000) }] }
     }),
   }
   files[root + 'your_instagram_activity/saved/saved_posts.json'] = {
@@ -179,6 +182,19 @@ export function demoRawFiles(year = new Date().getFullYear()): Record<string, un
       string_map_data: { Author: { value: CREATORS[Math.floor(r() * CREATORS.length)] }, Time: { timestamp: Math.round((end - r() * 12 * 86_400_000) / 1000) } },
     })),
   }
+
+  // ---- ~30-day reel log (named stories_viewed.json, but lists reels): most liked reels plus many only watched
+  const logFrom = end - 30 * 86_400_000
+  const reelEntry = (href: string, t: number) => ({
+    timestamp: Math.round(t / 1000),
+    media: [],
+    label_values: [{ label: 'URL', value: href, href }, { title: 'Owner', dict: [{ dict: [{ label: 'Username', value: CREATORS[Math.floor(r() * CREATORS.length)] }] }] }],
+  })
+  const recentLiked = likedReels.filter((x) => x.t >= logFrom && x.t <= end)
+  files[root + 'your_instagram_activity/story_interactions/stories_viewed.json'] = [
+    ...recentLiked.filter(() => r() < 0.9).map((x) => reelEntry(x.href, x.t)),
+    ...Array.from({ length: recentLiked.length * 5 }, () => reelEntry(`https://www.instagram.com/reel/${Math.floor(r() * 1e12).toString(36)}/`, logFrom + r() * (end - logFrom))),
+  ]
 
   // ---- own content
   files[root + 'your_instagram_activity/media/stories.json'] = {

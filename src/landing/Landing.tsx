@@ -42,7 +42,7 @@ export function Landing({ onReady, saved, onOpenSaved, onDeleteSaved }: Props) {
       <Marquee />
       <HowItWorks />
       <Expect w={demo.w} />
-      <StoryRail slides={['totals', 'reels', 'months', 'streak', 'music', 'flags', 'card'].map(pick)} onDemo={() => onReady(demo.d)} />
+      <StoryRail slides={['totals', 'reelcount', 'reels', 'months', 'streak', 'flags', 'card'].map(pick)} onDemo={() => onReady(demo.d)} />
       <Privacy />
       <ImportSection onReady={onReady} />
       <Help />

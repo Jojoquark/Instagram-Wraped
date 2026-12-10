@@ -300,6 +300,7 @@ const SECTION_PATTERNS: [RegExp, SectionKey][] = [
   [/(^|\/)recently_unfollowed_(profiles|accounts)\.json$/, 'unfollowed'],
   [/(^|\/)posts_viewed\.json$/, 'postsViewed'],
   [/(^|\/)videos_watched\.json$/, 'videosWatched'],
+  [/(^|\/)(stories_viewed|reels_viewed|videos_viewed)\.json$/, 'reelsViewed'],
   [/(^|\/)(account|profile|word_or_phrase|tag|keyword)_searches\.json$/, 'searches'],
   [/(^|\/)login_activity\.json$/, 'logins'],
 ]
@@ -403,6 +404,8 @@ export class ExportBuilder {
       case 'unfollowed': d.unfollowed.push(...timedOwners(json)); break
       case 'postsViewed': d.postsViewed.push(...timedOwners(json)); break
       case 'videosWatched': d.videosWatched.push(...timedOwners(json)); break
+      // despite its name this log lists reels; keep only entries that link to one
+      case 'reelsViewed': d.reelsViewed.push(...timedOwners(json).filter((x) => x.rid)); break
       case 'searches': d.searches.push(...timestamps(json)); break
       case 'logins': d.logins.push(...timestamps(json)); break
     }
@@ -475,7 +478,7 @@ function emptyExportShape(): NExport {
     likes: [], likedComments: [], comments: [], saved: [], storyLikes: [], storyInteractions: [],
     posts: [], stories: [], reels: [],
     followers: [], following: [], unfollowed: [],
-    postsViewed: [], videosWatched: [], searches: [], logins: [],
+    postsViewed: [], videosWatched: [], reelsViewed: [], searches: [], logins: [],
     sections: {}, warnings: [], htmlOnly: false, fileCount: 0,
   }
 }

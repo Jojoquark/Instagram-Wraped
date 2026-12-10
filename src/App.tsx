@@ -19,7 +19,12 @@ export default function App() {
   const [saved, setSaved] = useState<{ savedAt: number } | null>(null)
   // only three numbers (assumptions / own screen time) – kept in localStorage, deleted with all data
   const [reelPrefs, setReelPrefs] = useState<ReelPrefs>(() => {
-    try { return { ...DEFAULT_REEL_PREFS, ...JSON.parse(localStorage.getItem('iw-reel-prefs') ?? '{}') } } catch { return DEFAULT_REEL_PREFS }
+    try {
+      const p = { ...DEFAULT_REEL_PREFS, ...JSON.parse(localStorage.getItem('iw-reel-prefs') ?? '{}') }
+      // 20 was the old built-in default, not a choice: let the measured value win
+      if (p.likeEvery === 20) delete p.likeEvery
+      return p
+    } catch { return DEFAULT_REEL_PREFS }
   })
   const updateReelPrefs = useCallback((p: ReelPrefs) => {
     setReelPrefs(p)

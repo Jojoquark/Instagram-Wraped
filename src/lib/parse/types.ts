@@ -87,6 +87,8 @@ export interface NExport {
   unfollowed: NTimedOwner[]
   postsViewed: NTimedOwner[]
   videosWatched: NTimedOwner[]
+  /** reels from Instagram's ~30-day view log (story_interactions/stories_viewed.json, which actually lists reels) */
+  reelsViewed: NTimedOwner[]
   searches: number[]
   logins: number[]
   /** which known data sections were found, mapped to the files they came from */
@@ -115,6 +117,7 @@ export type SectionKey =
   | 'unfollowed'
   | 'postsViewed'
   | 'videosWatched'
+  | 'reelsViewed'
   | 'searches'
   | 'logins'
 
@@ -135,6 +138,7 @@ export const SECTION_LABELS: Record<SectionKey, string> = {
   unfollowed: 'Kürzlich entfolgt',
   postsViewed: 'Angesehene Beiträge',
   videosWatched: 'Angesehene Videos',
+  reelsViewed: 'Angesehene Reels',
   searches: 'Suchen',
   logins: 'Logins',
 }

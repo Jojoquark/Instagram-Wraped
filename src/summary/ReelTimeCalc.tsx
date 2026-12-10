@@ -2,8 +2,8 @@ import { ChevronDown, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { QualityBadge } from '../components/QualityBadge'
 import { Reveal } from '../components/Reveal'
-import { formatDay, formatDuration } from '../lib/analyze/analyze'
-import { DEFAULT_REEL_PREFS, type ReelPrefs, type Wrapped } from '../lib/analyze/types'
+import { fmtEvery, formatDay, formatDuration } from '../lib/analyze/analyze'
+import { DEFAULT_REEL_PREFS, FALLBACK_LIKE_EVERY, type ReelPrefs, type Wrapped } from '../lib/analyze/types'
 
 const fmtD = (min: number) => {
   const d = formatDuration(min)
@@ -15,20 +15,24 @@ export function ReelTimeCalc({ w, prefs, onPrefs }: { w: Wrapped; prefs: ReelPre
   const rt = w.reelTime
   const [help, setHelp] = useState(false)
   const set = (p: Partial<ReelPrefs>) => onPrefs({ ...prefs, ...p })
+  const cal = rt?.calibration
+  const likeEvery = prefs.likeEvery ?? cal?.likeEvery ?? FALLBACK_LIKE_EVERY
 
   const rows = [
     {
-      title: 'Hochrechnung aus deinem Video-Verlauf',
-      text: rt?.rate
-        ? `Instagram hat nur die letzten paar Tage gespeichert (${formatDay(rt.rate.value.from)} – ${formatDay(rt.rate.value.to)}): ${rt.rate.value.videos.toLocaleString('de-DE')} Videos. Das haben wir aufs Jahr hochgerechnet.`
-        : 'Dein Export enthält keinen Verlauf angesehener Videos.',
+      title: 'Hochrechnung aus deinem Verlauf',
+      text: cal
+        ? `Instagram speichert etwa einen Monat lang, welche Reels du gesehen hast (${formatDay(cal.from)} – ${formatDay(cal.to)}): ${cal.viewed.toLocaleString('de-DE')} Reels. Der Verlauf ist nicht ganz vollständig: Nur ${Math.round(cal.coverage * 100)} % der Reels, die du in der Zeit geliked hast, stehen drin. Korrigiert sind das ≈ ${cal.watchedInWindow.toLocaleString('de-DE')} Reels, also ${Math.round(cal.perDay).toLocaleString('de-DE')} pro Tag. So viel jeden Tag des Jahres ergibt diesen Wert.`
+        : rt?.rate
+          ? `Instagram hat nur die letzten paar Tage gespeichert (${formatDay(rt.rate.value.from)} – ${formatDay(rt.rate.value.to)}): ${rt.rate.value.videos.toLocaleString('de-DE')} Videos. Das haben wir aufs Jahr hochgerechnet.`
+          : 'Dein Export enthält keinen Verlauf angesehener Reels.',
       value: rt?.rate ? fmtD(rt.rate.value.minutes) : '–',
       meta: rt?.rate,
     },
     {
       title: 'Hochrechnung aus deinen Likes',
       text: rt?.fromLikes
-        ? `Du hast ${rt.fromLikes.value.liked.toLocaleString('de-DE')} Reels geliked. Wenn du etwa jedes ${prefs.likeEvery}. Reel likest, sind das ${rt.fromLikes.value.reels.toLocaleString('de-DE')} gesehene Reels.`
+        ? `Du hast ${rt.fromLikes.value.liked.toLocaleString('de-DE')} Reels geliked. ${rt.fromLikes.value.source === 'measured' ? `In deinem Reel-Verlauf hast du ${cal!.likedInWindow.toLocaleString('de-DE')} von ≈ ${cal!.watchedInWindow.toLocaleString('de-DE')} Reels geliked, also etwa jedes ${fmtEvery(cal!.likeEvery)}.` : `Wenn du etwa jedes ${fmtEvery(rt.fromLikes.value.likeEvery)}. Reel likest,`} Hochgerechnet sind das ${rt.fromLikes.value.reels.toLocaleString('de-DE')} gesehene Reels.`
         : 'Zu wenige gelikte Reels im Export.',
       value: rt?.fromLikes ? fmtD(rt.fromLikes.value.minutes) : '–',
       meta: rt?.fromLikes,
@@ -129,9 +133,15 @@ export function ReelTimeCalc({ w, prefs, onPrefs }: { w: Wrapped; prefs: ReelPre
         </label>
 
         <label className="mt-7 block">
-          <span className="flex justify-between font-semibold"><span>4. Jedes wievielte Reel likest du?</span><span className="tabular">jedes {prefs.likeEvery}.</span></span>
-          <span className="mt-1 block text-sm text-paper/60">Likest du selten, schieb nach rechts. Dann hast du mehr gesehen.</span>
-          <input type="range" min={2} max={100} step={1} value={prefs.likeEvery} onChange={(e) => set({ likeEvery: Number(e.target.value) })} className="mt-3 h-8 w-full accent-pink" aria-label="Jedes wievielte Reel likest du" />
+          <span className="flex justify-between font-semibold"><span>4. Jedes wievielte Reel likest du?</span><span className="tabular">jedes {fmtEvery(likeEvery)}.</span></span>
+          <span className="mt-1 block text-sm text-paper/60">
+            {cal && !prefs.likeEvery
+              ? 'Aus deinem Reel-Verlauf gemessen. Du kannst es trotzdem ändern.'
+              : cal
+                ? <>Gemessen wäre jedes {fmtEvery(cal.likeEvery)}. <button type="button" onClick={() => set({ likeEvery: undefined })} className="font-semibold text-pink underline">Messwert nehmen</button></>
+                : 'Likest du selten, schieb nach rechts. Dann hast du mehr gesehen.'}
+          </span>
+          <input type="range" min={1.5} max={100} step={0.5} value={likeEvery} onChange={(e) => set({ likeEvery: Number(e.target.value) })} className="mt-3 h-8 w-full accent-pink" aria-label="Jedes wievielte Reel likest du" />
           <span className="flex justify-between text-xs text-paper/55"><span>like fast alles</span><span>like fast nie</span></span>
         </label>
 
