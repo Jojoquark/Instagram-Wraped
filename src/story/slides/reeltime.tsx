@@ -1,9 +1,11 @@
 import { motion } from 'motion/react'
 import { formatDay, formatDuration } from '../../lib/analyze/analyze'
 import type { Wrapped } from '../../lib/analyze/types'
+import { ContactAvatar } from '../../components/ContactAvatar'
 import { CountUp } from '../../components/CountUp'
+import { fmt } from '../../lib/motion'
 import { usePrivacy } from '../../lib/anonymize'
-import { Footnote, Grow, Kicker, Lines, Rise, Serif, SlideBody } from '../primitives'
+import { Footnote, Kicker, Lines, Rise, Serif, SlideBody } from '../primitives'
 import { useStatic } from '../staticContext'
 
 const fmt1 = (x: number) => (x < 10 ? Math.round(x * 10) / 10 : Math.round(x)).toLocaleString('de-DE')
@@ -20,6 +22,8 @@ export function ReelTimeSlide({ w }: { w: Wrapped }) {
   const basisText =
     basis === 'manual'
       ? 'Berechnet aus deiner Bildschirmzeit-Angabe.'
+      : basis === 'likes'
+        ? `Hochgerechnet aus deinen ${rt.fromLikes!.value.liked.toLocaleString('de-DE')} gelikten Reels (Annahme: du likest jedes ${rt.prefs.likeEvery}.).`
       : basis === 'rate'
         ? `Hochgerechnet aus deinem Video-Verlauf vom ${formatDay(rt.rate!.value.from)} bis ${formatDay(rt.rate!.value.to)}.`
         : 'Mindestens: nur Reels, die du verschickt, geliked oder gespeichert hast.'
@@ -71,11 +75,10 @@ export function ReelCountSlide({ w }: { w: Wrapped }) {
   // a swipe moves the thumb roughly 8 cm
   const km = (count * 0.08) / 1000
   const f = rt.funnel
-  const per100 = (x: number) => (count > 0 ? (x / count) * 100 : 0)
   const rows = [
-    { k: 'geliked', v: f.liked, c: '#ff2e7e' },
-    { k: 'gespeichert', v: f.saved, c: '#ffc93d' },
-    { k: 'verschickt', v: f.sent, c: '#3dc8ff' },
+    { k: 'geliked', v: f.liked, c: '#ffe14d' },
+    { k: 'gespeichert', v: f.saved, c: '#ffffff' },
+    { k: 'verschickt', v: f.sent, c: '#9ff0ff' },
   ].filter((r) => r.v > 0)
   const top = rt.topWatched[0]
   return (
@@ -108,24 +111,21 @@ export function ReelCountSlide({ w }: { w: Wrapped }) {
             <div><div className="display text-[9cqw]">{fmt1(perDay)}</div><div className="text-[3.6cqw] text-paper/85">pro Tag</div></div>
             <div><div className="display text-[9cqw]">{fmt1(km)} km</div><div className="text-[3.6cqw] text-paper/85">mit dem Daumen gewischt</div></div>
           </Rise>
-          {rows.length > 0 && !lower && (
+          {rows.length > 0 && (
             <Rise d={1.05} className="mt-[2.5cqh] rounded-[4cqw] bg-black/20 p-[4cqw] backdrop-blur-sm">
-              <div className="text-[3.8cqw] font-semibold">Von 100 Reels hast du …</div>
-              <div className="mt-[1.4cqh] space-y-[1.2cqh]">
-                {rows.map((r, i) => (
-                  <div key={r.k} className="flex items-center gap-[3cqw] text-[3.6cqw]">
-                    <span className="w-[22cqw] shrink-0">{r.k}</span>
-                    <div className="h-[2.4cqw] flex-1 overflow-hidden rounded-full bg-paper/15">
-                      <Grow pct={Math.max(0.03, Math.min(1, per100(r.v) / 25))} d={1.2 + i * 0.15} className="h-full rounded-full" style={{ background: r.c }} />
-                    </div>
-                    <span className="tabular w-[12cqw] text-right font-semibold">{fmt1(per100(r.v))}</span>
+              <div className="text-[3.8cqw] font-semibold">Und davon hast du …</div>
+              <div className="mt-[1.2cqh] grid grid-cols-3 gap-[3cqw]">
+                {rows.map((r) => (
+                  <div key={r.k}>
+                    <div className="display text-[8cqw]" style={{ color: r.c }}>{fmt(r.v)}</div>
+                    <div className="text-[3.3cqw] text-paper/90">{r.k}</div>
                   </div>
                 ))}
               </div>
             </Rise>
           )}
-          {top && <Rise d={1.3} className="mt-[1.6cqh] text-[3.6cqw] text-paper/90">Zuletzt am meisten geschaut: <b>{n('@' + top.name)}</b></Rise>}
-          <Footnote className="mt-[1.2cqh]">{lower ? 'Gezählt: verschiedene Reels, die du verschickt, geliked oder gespeichert hast. Nur angesehene fehlen.' : `Schätzung: Instagram speichert nur wenige Tage Verlauf. Daumen-Strecke: ca. 8 cm pro Wisch.`}</Footnote>
+          {top && <Rise d={1.3} className="mt-[1.6cqh] flex items-center gap-[2.5cqw] text-[3.6cqw] text-paper/90"><ContactAvatar name={'@' + top.name} username={top.name} className="h-[9cqw] w-[9cqw]" /><span>Zuletzt am meisten geschaut: <b>{n('@' + top.name)}</b></span></Rise>}
+          <Footnote className="mt-[1.2cqh]">{lower ? 'Gezählt: verschiedene Reels, die du verschickt, geliked oder gespeichert hast. Nur angesehene fehlen.' : `Schätzung, Instagram speichert nicht, was du schaust. In der Übersicht kannst du sie mit deiner Bildschirmzeit genauer machen. Daumen-Strecke: ca. 8 cm pro Wisch.`}</Footnote>
         </div>
       </SlideBody>
     </div>

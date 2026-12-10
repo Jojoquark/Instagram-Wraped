@@ -22,7 +22,7 @@ interface Props {
   onDeleteSaved: () => void
 }
 
-const CATEGORIES = ['Dein Instagram-Ehepartner', 'Reel-Lieferant:in des Jahres', 'Der 3-Uhr-nachts-Chat', 'Immer online', 'Deine größte Instagram-Sucht', 'Chat-Marathon', 'Dein persönlicher NPC', 'Red Flags', 'Dein Detox-Monat', 'Story-Stalker:in', 'Dein Musikjahr']
+const CATEGORIES = ['Dein Instagram-Ehepartner', 'Reel-Lieferant:in des Jahres', 'Der 3-Uhr-nachts-Chat', 'Immer online', 'Deine größte Instagram-Sucht', 'Chat-Marathon', 'Dein persönlicher NPC', 'Red Flags', 'Dein Detox-Monat', 'Story-Stalker:in', 'Reels gesehen', 'Kommentar-Stil']
 
 const scrollToImport = () => document.getElementById('import')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 

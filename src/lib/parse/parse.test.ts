@@ -90,9 +90,16 @@ describe('builder + analysis on demo export', () => {
     expect(rt.best.basis).toBe('rate')
     // the provable lower bound must not exceed the projection
     expect(rt.lowerBound!.value.minutes).toBeLessThan(rt.rate!.value.minutes)
-    const manual = analyze(data, 2026, { secPerReel: 20, dailyMinutes: 60, reelShare: 0.5 }).reelTime!
+    const manual = analyze(data, 2026, { secPerReel: 20, dailyMinutes: 60, reelShare: 0.5, likeEvery: 20 }).reelTime!
     expect(manual.best.basis).toBe('manual')
     expect(manual.manual!.value.minutesPerDay).toBe(30)
+
+    // a sparse "videos watched" log (a sample) must not drag the estimate below the like projection
+    const sparse = { ...data, videosWatched: data.videosWatched.slice(0, 12) }
+    sparse.videosWatched = sparse.videosWatched.map((x, i) => ({ ...x, t: Date.UTC(2026, 0, 1) + i * 25 * 86_400_000 }))
+    const s2 = analyze(sparse, 2026).reelTime!
+    expect(s2.best.basis).toBe('likes')
+    expect(s2.best.count).toBeGreaterThanOrEqual(s2.lowerBound!.value.reels)
   })
 })
 
@@ -159,5 +166,22 @@ describe('comments', () => {
     expect(post).toMatchObject({ u: 'some.account', len: 23, m: 1 })
     expect(post.e).toEqual(['😂'])
     expect(d.comments.find((c) => c.reel)!.len).toBe(2)
+  })
+})
+
+describe('owner usernames in the nested label_values format', () => {
+  it('prefers the username over the display name', () => {
+    const e = {
+      timestamp: 1767225600,
+      label_values: [
+        { label: 'URL', value: 'https://www.instagram.com/reel/ABC123/' },
+        { title: 'Owner', dict: [{ dict: [{ label: 'URL', value: 'https://www.instagram.com/lucy.otter' }, { label: 'Name', value: 'lucy 🦦' }, { label: 'Username', value: 'lucy.otter' }], title: '' }] },
+      ],
+    }
+    expect(ownerOf(e)).toBe('lucy.otter')
+  })
+  it('falls back to the profile URL when no username label exists', () => {
+    const e = { timestamp: 1, label_values: [{ title: 'Owner', dict: [{ dict: [{ label: 'URL', value: 'https://www.instagram.com/viral.memes/' }, { label: 'Name', value: 'viral' }], title: '' }] }] }
+    expect(ownerOf(e)).toBe('viral.memes')
   })
 })

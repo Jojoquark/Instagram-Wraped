@@ -71,6 +71,8 @@ export interface Award {
   id: string
   title: string
   name: string
+  /** Instagram username for the profile picture, when known */
+  username?: string
   value: string
   detail: string
   meta: Meta
@@ -84,9 +86,11 @@ export interface ReelPrefs {
   dailyMinutes?: number
   /** share of Instagram time spent on reels, 0–1 (only used with dailyMinutes) */
   reelShare: number
+  /** you like roughly every N-th reel you watch */
+  likeEvery: number
 }
 
-export const DEFAULT_REEL_PREFS: ReelPrefs = { secPerReel: 20, reelShare: 0.5 }
+export const DEFAULT_REEL_PREFS: ReelPrefs = { secPerReel: 20, reelShare: 0.5, likeEvery: 20 }
 
 export interface ReelTime {
   prefs: ReelPrefs
@@ -96,10 +100,12 @@ export interface ReelTime {
   lowerBound?: Stat<{ reels: number; minutes: number }>
   /** rate from Instagram's short "videos watched" log, projected onto the period */
   rate?: Stat<{ videos: number; windowDays: number; from: string; to: string; minutesPerDay: number; minutes: number }>
+  /** liked reels × "you like every N-th reel" */
+  fromLikes?: Stat<{ liked: number; reels: number; minutes: number }>
   /** from the user's own screen-time input */
   manual?: Stat<{ minutesPerDay: number; minutes: number }>
   /** the most informative available value; count = estimated number of reels watched */
-  best: { minutes: number; count: number; basis: 'manual' | 'rate' | 'lower'; meta: Meta }
+  best: { minutes: number; count: number; basis: 'manual' | 'rate' | 'likes' | 'lower'; meta: Meta }
   /** what you did with reels in the period (exact counts of unique reels) */
   funnel: { liked: number; saved: number; sent: number; received: number }
   /** most-watched accounts in Instagram's short "videos watched" log */

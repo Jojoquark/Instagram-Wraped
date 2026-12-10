@@ -170,8 +170,9 @@ export function AwardsSlide({ awards, title, tone }: { awards: Award[]; title: s
           {awards.map((a, i) => (
             <Rise key={a.id} d={0.3 + i * 0.15} className={`border-t pt-[1.4cqh] ${dark ? 'border-paper/15' : 'border-ink/15'}`}>
               <div className={`text-[4cqw] ${dark ? 'text-paper/70' : 'text-ink/70'}`}><Serif>{a.title}</Serif></div>
-              <div className="mt-[0.4cqh] flex items-baseline justify-between gap-[3cqw]">
-                <span className={`truncate text-[7.4cqw] font-bold tracking-tight ${accents[i % 4]}`}>{a.id === 'quiet' ? a.name : a.name.startsWith('@') ? n(a.name) : firstName(n(a.name))}</span>
+              <div className="mt-[0.6cqh] flex items-center justify-between gap-[3cqw]">
+                {a.id !== 'quiet' && <ContactAvatar name={a.name} username={a.username} className="h-[11cqw] w-[11cqw]" />}
+                <span className={`min-w-0 flex-1 truncate text-[7.4cqw] font-bold tracking-tight ${accents[i % 4]}`}>{a.id === 'quiet' ? a.name : a.name.startsWith('@') ? n(a.name) : firstName(n(a.name))}</span>
                 <span className="tabular shrink-0 display text-[7cqw]">{a.value}</span>
               </div>
               <div className={`font-grotesk text-[2.8cqw] ${dark ? 'text-paper/55' : 'text-ink/55'}`}>{a.detail}</div>

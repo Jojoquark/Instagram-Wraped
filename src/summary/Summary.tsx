@@ -144,8 +144,9 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
                         <span className="editorial text-xl text-paper/70">{a.title}</span>
                         <QualityBadge meta={a.meta} />
                       </div>
-                      <div className="mt-2 flex items-baseline justify-between gap-4">
-                        <span className="truncate text-3xl font-semibold tracking-tight">{a.id === 'quiet' ? a.name : n(a.name)}</span>
+                      <div className="mt-2 flex items-center justify-between gap-4">
+                        {a.id !== 'quiet' && <ContactAvatar name={a.name} username={a.username} className="h-12 w-12" />}
+                        <span className="min-w-0 flex-1 truncate text-3xl font-semibold tracking-tight">{a.id === 'quiet' ? a.name : n(a.name)}</span>
                         <span className="display shrink-0 text-4xl text-pink">{a.value}</span>
                       </div>
                       <div className="mt-1 text-sm text-paper/50">{a.detail}</div>
@@ -242,15 +243,15 @@ export default function Summary({ w, data, years, year, onYear, onReplay, onHome
             </Block>
           )}
 
-          {/* accounts & music */}
-          {(w.creators || w.music || w.emojis) && (
-            <Block n="07" title="Accounts, Musik & Emojis">
+          {/* accounts & emojis */}
+          {(w.creators || w.emojis) && (
+            <Block n="07" title="Accounts & Emojis">
               <div className="grid gap-14 lap:grid-cols-3">
                 {w.creators && (w.creators.shared.length > 0 || w.creators.liked.length > 0) && (
                   <RankList title={w.creators.shared.length ? 'In Chats geteilt' : 'Meiste Likes'} meta={w.creators.meta} items={(w.creators.shared.length ? w.creators.shared : w.creators.liked).map((x) => ({ name: n('@' + x.name), count: x.count, avatar: { name: '@' + x.name, username: x.name } }))} />
                 )}
-                {w.music && (
-                  <RankList title="Musik-Signale" meta={w.music.meta} items={w.music.artists.map((a) => ({ name: a.name, count: a.count, sub: `${a.genre}${a.follows ? ' · du folgst' : ''}` }))} note="Instagram-Interaktionen, keine Hördaten." />
+                {w.creators && w.creators.shared.length > 0 && w.creators.liked.length > 0 && (
+                  <RankList title="Meiste Likes" meta={w.creators.meta} items={w.creators.liked.map((x) => ({ name: n('@' + x.name), count: x.count, avatar: { name: '@' + x.name, username: x.name } }))} />
                 )}
                 {w.emojis && <RankList title="Emojis" meta={w.emojis.meta} items={w.emojis.top.map((e) => ({ name: e.name, count: e.count }))} big />}
               </div>

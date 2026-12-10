@@ -4,7 +4,7 @@
 
 - ZIP hochladen (auch mehrteilige Exporte), nichts entpacken, kein Login, kein Passwort
 - ~20 animierte Fullscreen-Slides, jede mit eigener visueller Idee; die Anzahl hängt von deinen Daten ab
-- Rankings, Awards („Instagram-Ehepartner“, „Reel-Lieferant:in“, „3-Uhr-nachts-Chat“ …), Red Flags, Persönlichkeitstyp, Musik-Signale
+- Rankings, Awards („Instagram-Ehepartner“, „Reel-Lieferant:in“, „3-Uhr-nachts-Chat“ …), Red Flags, Persönlichkeitstyp
 - Jede Zahl mit Qualitätsstufe: **Exakt · Abgeleitet · Geschätzt · Nicht verfügbar**, inklusive Quelle, Methode, Zeitraum und Einschränkungen
 - Teilen als 1080×1920-PNG (Instagram-Story-Format), einzeln, als Zusammenfassung oder alle als ZIP, optional anonymisiert
 - **Reel-Zeit**: ungefähre Stunden, die du Reels geschaut hast (Schätzung, siehe unten), in der Übersicht mit eigener Bildschirmzeit verfeinerbar

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import type { Meta, Wrapped } from '../lib/analyze/types'
-import { AwardsSlide, CardSlide, CreatorsSlide, EmojiSlide, FlagsSlide, MusicSlide, OutroSlide, PersonaSlide, pickAwards } from './slides/fun'
+import { AwardsSlide, CardSlide, CreatorsSlide, EmojiSlide, FlagsSlide, OutroSlide, PersonaSlide, pickAwards } from './slides/fun'
 import { IntroSlide, MessagesSlide, ReelsSlide, SpouseSlide, Top5Slide, TotalsSlide } from './slides/people'
 import { ReelCountSlide, ReelTimeSlide } from './slides/reeltime'
 import { CommentsSlide } from './slides/comments'
@@ -86,8 +86,6 @@ export function buildSlides(w: Wrapped): SlideDef[] {
   if (c && (c.shared.length >= 3 || c.liked.length >= 3))
     add({ id: 'creators', label: 'Accounts', tone: 'light', particles: [], render: () => <CreatorsSlide w={w} />, meta: [c.meta] })
 
-  if (w.music && w.music.artists.length >= 1)
-    add({ id: 'music', label: 'Musik', tone: 'light', particles: [], duration: 8000, render: () => <MusicSlide w={w} />, meta: [w.music.meta] })
 
   if (w.emojis && w.emojis.top.length >= 3)
     add({ id: 'emoji', label: 'Emoji', tone: 'light', particles: [], render: () => <EmojiSlide w={w} />, meta: [w.emojis.meta] })

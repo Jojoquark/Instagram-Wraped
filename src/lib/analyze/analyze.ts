@@ -151,10 +151,14 @@ export function analyze(d: NExport, year: number, prefs: ReelPrefs = DEFAULT_REE
     let emojiTotal = 0
 
     // Usernames that definitely exist in this export: only used to confirm a chat folder's username.
-    const known = new Set<string>()
-    for (const list of [d.followers, d.following, d.likes, d.comments, d.saved, d.storyLikes, d.storyInteractions, d.likedComments])
-      for (const x of list) if (x.u) known.add(x.u.toLowerCase())
-    for (const th of d.threads) for (const m of th.messages) if (m.o) known.add(m.o.toLowerCase())
+    // keyed without dots/underscores: chat folder names drop them ("lorenz.429" → "lorenz429_…")
+    const known = new Map<string, string>()
+    const norm = (u: string) => u.toLowerCase().replace(/[._]/g, '')
+    const addKnown = (u?: string) => { if (u && /^[a-z0-9._]{1,30}$/i.test(u)) { const k = norm(u); if (!known.has(k)) known.set(k, u.toLowerCase()) } }
+    for (const x of d.following) addKnown(x.u)
+    for (const x of d.followers) addKnown(x.u)
+    for (const list of [d.likes, d.comments, d.saved, d.storyLikes, d.storyInteractions, d.likedComments]) for (const x of list) addKnown(x.u)
+    for (const th of d.threads) for (const m of th.messages) addKnown(m.o)
 
     for (const th of d.threads) {
       const msgs = th.messages.filter((m) => inYear(m.t) && m.k !== 'like')
@@ -168,7 +172,8 @@ export function analyze(d: NExport, year: number, prefs: ReelPrefs = DEFAULT_REE
       }
       if (!th.isGroup) {
         const prefix = th.id.replace(/^req:/, '').replace(/_\d+$/, '').toLowerCase()
-        if (prefix && known.has(prefix)) c.username = prefix
+        const hit = prefix ? known.get(norm(prefix)) : undefined
+        if (hit) c.username = hit
       }
       const days = new Map<string, number>()
       const replyGaps: number[] = []
@@ -534,42 +539,42 @@ function buildAwards(w: Wrapped, meta: (q: Quality, s: string, m: string, l?: st
   const dms = w.dms
   if (dms?.contacts[0]) {
     const c = dms.contacts[0]
-    out.push({ id: 'spouse', title: 'Dein Instagram-Ehepartner', name: c.name, value: c.total.toLocaleString('de-DE'), detail: 'Nachrichten hin und her', meta: meta('exact', src, 'Meiste Nachrichten (gesendet + empfangen) in einem Einzelchat.') })
+    out.push({ id: 'spouse', title: 'Dein Instagram-Ehepartner', name: c.name, username: c.username, value: c.total.toLocaleString('de-DE'), detail: 'Nachrichten hin und her', meta: meta('exact', src, 'Meiste Nachrichten (gesendet + empfangen) in einem Einzelchat.') })
   }
   if (dms?.topReelSender) {
     const c = dms.topReelSender
-    out.push({ id: 'reel_dealer', title: 'Reel-Lieferant:in des Jahres', name: c.name, value: c.reelsReceived.toLocaleString('de-DE'), detail: 'Reels an dich geschickt', meta: meta('exact', src, 'Meiste empfangene Reel-Links von einer Person.') })
+    out.push({ id: 'reel_dealer', title: 'Reel-Lieferant:in des Jahres', name: c.name, username: c.username, value: c.reelsReceived.toLocaleString('de-DE'), detail: 'Reels an dich geschickt', meta: meta('exact', src, 'Meiste empfangene Reel-Links von einer Person.') })
   }
   if (dms?.nightPerson) {
     const c = dms.nightPerson
-    out.push({ id: 'night_chat', title: 'Dein 3-Uhr-nachts-Chat', name: c.name, value: c.night.toLocaleString('de-DE'), detail: 'deiner Nachrichten zwischen 0 und 5 Uhr', meta: meta('derived', src, 'Meiste von dir gesendete Nachrichten zwischen 0:00 und 4:59.', LOCAL_TZ_NOTE) })
+    out.push({ id: 'night_chat', title: 'Dein 3-Uhr-nachts-Chat', name: c.name, username: c.username, value: c.night.toLocaleString('de-DE'), detail: 'deiner Nachrichten zwischen 0 und 5 Uhr', meta: meta('derived', src, 'Meiste von dir gesendete Nachrichten zwischen 0:00 und 4:59.', LOCAL_TZ_NOTE) })
   }
   if (dms?.fastest && dms.fastest.medianReplyMin != null) {
     const c = dms.fastest
-    out.push({ id: 'always_online', title: 'Immer online', name: c.name, value: fmtMin(c.medianReplyMin!), detail: 'mittlere Antwortzeit auf deine Nachrichten', meta: meta('derived', src, 'Median der Zeit zwischen deiner Nachricht und ihrer direkten Antwort (Lücken über 6 Std. ignoriert, mind. 25 Antworten).') })
+    out.push({ id: 'always_online', title: 'Immer online', name: c.name, username: c.username, value: fmtMin(c.medianReplyMin!), detail: 'mittlere Antwortzeit auf deine Nachrichten', meta: meta('derived', src, 'Median der Zeit zwischen deiner Nachricht und ihrer direkten Antwort (Lücken über 6 Std. ignoriert, mind. 25 Antworten).') })
   }
   if (dms?.initiator) {
     const c = dms.initiator
-    out.push({ id: 'regular', title: 'Dein digitaler Stammgast', name: c.name, value: c.initiatedByThem.toLocaleString('de-DE'), detail: 'Mal hat diese Person das Gespräch eröffnet', meta: meta('derived', src, 'Erste Nachricht nach mindestens 6 Stunden Funkstille, von der anderen Person.') })
+    out.push({ id: 'regular', title: 'Dein digitaler Stammgast', name: c.name, username: c.username, value: c.initiatedByThem.toLocaleString('de-DE'), detail: 'Mal hat diese Person das Gespräch eröffnet', meta: meta('derived', src, 'Erste Nachricht nach mindestens 6 Stunden Funkstille, von der anderen Person.') })
   }
   if (dms?.marathon) {
-    out.push({ id: 'marathon', title: 'Chat-Marathon', name: dms.marathon.name, value: dms.marathon.count.toLocaleString('de-DE'), detail: `Nachrichten an einem Tag (${formatDay(dms.marathon.day)})`, meta: meta('exact', src, 'Meiste Nachrichten in einem Chat an einem Kalendertag.') })
+    out.push({ id: 'marathon', title: 'Chat-Marathon', name: dms.marathon.name, username: dms.contacts.find((x) => x.name === dms.marathon!.name)?.username, value: dms.marathon.count.toLocaleString('de-DE'), detail: `Nachrichten an einem Tag (${formatDay(dms.marathon.day)})`, meta: meta('exact', src, 'Meiste Nachrichten in einem Chat an einem Kalendertag.') })
   }
   const topLiked = [...likedOwners.entries()].sort((a, b) => b[1] - a[1])[0]
   if (topLiked && topLiked[1] >= 5) {
-    out.push({ id: 'addiction', title: 'Deine größte Instagram-Sucht', name: '@' + topLiked[0], value: topLiked[1].toLocaleString('de-DE'), detail: 'Beiträge dieses Accounts geliked', meta: meta('exact', 'likes/liked_posts.json', 'Account mit den meisten von dir gelikten Beiträgen.') })
+    out.push({ id: 'addiction', title: 'Deine größte Instagram-Sucht', name: '@' + topLiked[0], username: topLiked[0], value: topLiked[1].toLocaleString('de-DE'), detail: 'Beiträge dieses Accounts geliked', meta: meta('exact', 'likes/liked_posts.json', 'Account mit den meisten von dir gelikten Beiträgen.') })
   }
   const topStory = w.stories?.topLiked[0]
   if (topStory && topStory.count >= 5) {
-    out.push({ id: 'story_fan', title: 'Story-Stalker:in (liebevoll gemeint)', name: '@' + topStory.name, value: topStory.count.toLocaleString('de-DE'), detail: 'Stories dieser Person geliked', meta: meta('exact', 'story_interactions/story_likes.json', 'Meiste Story-Likes für einen Account.') })
+    out.push({ id: 'story_fan', title: 'Story-Stalker:in (liebevoll gemeint)', name: '@' + topStory.name, username: topStory.name, value: topStory.count.toLocaleString('de-DE'), detail: 'Stories dieser Person geliked', meta: meta('exact', 'story_interactions/story_likes.json', 'Meiste Story-Likes für einen Account.') })
   }
   const npc = dms?.contacts.find((c) => c.sent >= 20 && c.received <= c.sent * 0.25)
   if (npc) {
-    out.push({ id: 'npc', title: 'Dein persönlicher NPC', name: npc.name, value: `${npc.sent}:${npc.received}`, detail: 'deine vs. ihre Nachrichten – du redest, sie nickt', meta: meta('derived', src, 'Einzelchat mit mind. 20 eigenen Nachrichten, in dem die andere Seite höchstens ein Viertel so viel schreibt.') })
+    out.push({ id: 'npc', title: 'Dein persönlicher NPC', name: npc.name, username: npc.username, value: `${npc.sent}:${npc.received}`, detail: 'deine vs. ihre Nachrichten – du redest, sie nickt', meta: meta('derived', src, 'Einzelchat mit mind. 20 eigenen Nachrichten, in dem die andere Seite höchstens ein Viertel so viel schreibt.') })
   }
   const longest = dms?.contacts.slice().sort((a, b) => b.streak - a.streak)[0]
   if (longest && longest.streak >= 5) {
-    out.push({ id: 'streak', title: 'Längste Chat-Serie', name: longest.name, value: `${longest.streak} Tage`, detail: 'am Stück geschrieben', meta: meta('exact', src, 'Längste Folge aufeinanderfolgender Tage mit mind. einer Nachricht im Chat.') })
+    out.push({ id: 'streak', title: 'Längste Chat-Serie', name: longest.name, username: longest.username, value: `${longest.streak} Tage`, detail: 'am Stück geschrieben', meta: meta('exact', src, 'Längste Folge aufeinanderfolgender Tage mit mind. einer Nachricht im Chat.') })
   }
   if (w.activity) {
     const m = w.activity.quietMonth.value
@@ -622,8 +627,7 @@ function buildAvailability(d: NExport): Wrapped['availability'] {
     { label: 'Gespeichert', quality: ok('saved') ? 'exact' : 'unavailable', note: ok('saved') ? 'Speicherdatum' : 'Nicht im Export.' },
     { label: 'Eigene Stories & Beiträge', quality: ok('stories') || ok('posts') ? 'exact' : 'unavailable', note: ok('stories') || ok('posts') ? 'Veröffentlichungsdatum' : 'Nicht im Export.' },
     { label: 'Follower-Entwicklung', quality: ok('followers') ? 'estimated' : 'unavailable', note: ok('followers') ? 'Nur aktuelle Follower mit Folgedatum – Verluste nicht rekonstruierbar' : 'Nicht im Export.' },
-    { label: 'Musik', quality: 'estimated', note: 'Aus geteilten Inhalten und gefolgten Accounts abgeleitet – keine Hördaten' },
-    { label: 'Reel-Zeit', quality: 'estimated', note: 'Instagram exportiert keine Wiedergabedauer. Geschätzt aus dem kurzen Video-Verlauf, deinen Reel-Interaktionen oder deiner Bildschirmzeit-Angabe.' },
+    { label: 'Reel-Zeit', quality: 'estimated', note: 'Instagram exportiert keine Wiedergabedauer. Geschätzt aus deinen Likes, dem kurzen Video-Verlauf oder deiner Bildschirmzeit-Angabe, nie unter den nachweislich angefassten Reels.' },
     { label: 'Aufrufe & Reichweite eigener Beiträge', quality: 'unavailable', note: 'Nicht Teil des persönlichen Datenexports.' },
   ]
   return rows
@@ -694,6 +698,16 @@ function estimateReelTime(
     }
   }
 
+  // 2b. projection from likes: the like log covers the whole year, unlike the short view log
+  const likeEvery = prefs.likeEvery || DEFAULT_REEL_PREFS.likeEvery
+  if (funnel.liked >= 20) {
+    const est = funnel.liked * likeEvery
+    out.fromLikes = {
+      value: { liked: funnel.liked, reels: est, minutes: (est * sec) / 60 },
+      ...meta('estimated', 'likes/liked_posts.json (Reel-Links)', `${funnel.liked} gelikte Reels × „jedes ${likeEvery}. Reel likest du“. ${assumption}`, 'Wie oft du likest, ist eine Annahme (anpassbar). Wer selten likt, hat deutlich mehr gesehen.'),
+    }
+  }
+
   // 3. manual screen time
   if (prefs.dailyMinutes && prefs.dailyMinutes > 0) {
     const minutesPerDay = prefs.dailyMinutes * prefs.reelShare
@@ -704,9 +718,16 @@ function estimateReelTime(
   }
 
   const count = (min: number) => Math.round((min * 60) / sec)
+  // Never below what you provably touched; without own screen time take the higher projection,
+  // because the short "videos watched" log is often only a sample.
+  const floor = out.lowerBound?.value.reels ?? 0
+  const cands: ReelTime['best'][] = []
+  if (out.rate) cands.push({ minutes: out.rate.value.minutes, count: Math.round((out.rate.value.minutes * 60) / sec), basis: 'rate', meta: out.rate })
+  if (out.fromLikes) cands.push({ minutes: out.fromLikes.value.minutes, count: out.fromLikes.value.reels, basis: 'likes', meta: out.fromLikes })
+  const proj = cands.sort((a, b) => b.count - a.count)[0]
   if (out.manual) out.best = { minutes: out.manual.value.minutes, count: count(out.manual.value.minutes), basis: 'manual', meta: out.manual }
-  else if (out.rate) out.best = { minutes: out.rate.value.minutes, count: Math.round((out.rate.value.videos / out.rate.value.windowDays) * days), basis: 'rate', meta: out.rate }
-  else if (out.lowerBound) out.best = { minutes: out.lowerBound.value.minutes, count: out.lowerBound.value.reels, basis: 'lower', meta: out.lowerBound }
+  else if (proj && proj.count > floor) out.best = proj
+  else if (out.lowerBound) out.best = { minutes: out.lowerBound.value.minutes, count: floor, basis: 'lower', meta: out.lowerBound }
   return out.best ? (out as ReelTime) : undefined
 }
 

@@ -59,18 +59,45 @@ export function tsOf(e: J): number {
   return 0
 }
 
-const OWNER_LABEL = /^(user ?name|benutzername|media owner|owner|author|autor|account|konto|name)$/i
+// Newer exports nest the account as {Name, Username, URL}; "Name" is the display name
+// (may contain spaces/emoji), so labels are tried in this order and "Name" only as a last resort.
+const LABEL_PRIORITY = [/^(user ?name|benutzername|nutzername)$/i, /^(media owner|owner|author|autor|inhaber:?in)$/i]
+const LABEL_FALLBACK = /^(account|konto|name)$/i
+const PROFILE_URL = /instagram\.com\/(?:_u\/)?([A-Za-z0-9._]{1,30})\/?(?:[?#].*)?$/
 
-function searchLabelValues(lv: J, depth = 0): string | undefined {
-  if (!Array.isArray(lv) || depth > 4) return undefined
+function findLabel(lv: J, re: RegExp, depth = 0): string | undefined {
+  if (!Array.isArray(lv) || depth > 5) return undefined
   for (const x of lv) {
     if (!x || typeof x !== 'object') continue
-    if (typeof x.label === 'string' && OWNER_LABEL.test(x.label.trim()) && typeof x.value === 'string' && x.value)
-      return x.value
-    const nested = searchLabelValues(x.dict, depth + 1) ?? searchLabelValues(x.vec, depth + 1)
+    if (typeof x.label === 'string' && re.test(x.label.trim()) && typeof x.value === 'string' && x.value) return x.value
+    const nested = findLabel(x.dict, re, depth + 1) ?? findLabel(x.vec, re, depth + 1)
     if (nested) return nested
   }
   return undefined
+}
+
+/** profile URL inside an owner block, e.g. {label: "URL", value: "https://www.instagram.com/someone"} */
+function findProfileUrl(lv: J, depth = 0, inOwner = false): string | undefined {
+  if (!Array.isArray(lv) || depth > 5) return undefined
+  for (const x of lv) {
+    if (!x || typeof x !== 'object') continue
+    const owner = inOwner || (typeof x.title === 'string' && LABEL_PRIORITY[1].test(x.title.trim()))
+    if (owner && typeof x.label === 'string' && /^url$/i.test(x.label) && typeof x.value === 'string') {
+      const m = x.value.match(PROFILE_URL)
+      if (m && !['p', 'reel', 'reels', 'stories', 'tv', 'explore'].includes(m[1].toLowerCase())) return m[1]
+    }
+    const nested = findProfileUrl(x.dict, depth + 1, owner) ?? findProfileUrl(x.vec, depth + 1, owner)
+    if (nested) return nested
+  }
+  return undefined
+}
+
+function searchLabelValues(lv: J): string | undefined {
+  for (const re of LABEL_PRIORITY) {
+    const v = findLabel(lv, re)
+    if (v) return v
+  }
+  return findProfileUrl(lv) ?? findLabel(lv, LABEL_FALLBACK)
 }
 
 /** Username the entry refers to (owner of the liked post, follower name, …). */
@@ -83,6 +110,8 @@ export function ownerOf(e: J): string | undefined {
       if (typeof v === 'string' && v) return clean(v)
     }
   }
+  const lvOwner = Array.isArray(e.label_values) ? searchLabelValues(e.label_values) : undefined
+  if (lvOwner && /^@?[A-Za-z0-9._]{1,30}$/.test(lvOwner.trim())) return clean(lvOwner)
   if (typeof e.title === 'string' && e.title.trim()) return clean(e.title)
   const sl = e.string_list_data
   if (Array.isArray(sl) && typeof sl[0]?.value === 'string' && sl[0].value) return clean(sl[0].value)
@@ -90,8 +119,7 @@ export function ownerOf(e: J): string | undefined {
     const m = sl[0].href.match(/instagram\.com\/(?:_u\/)?([A-Za-z0-9._]+)/)
     if (m) return clean(m[1])
   }
-  const lv = searchLabelValues(e.label_values)
-  return lv ? clean(lv) : undefined
+  return lvOwner ? clean(lvOwner) : undefined
 }
 
 function clean(s: string) {

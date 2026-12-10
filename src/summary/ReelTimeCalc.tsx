@@ -26,6 +26,14 @@ export function ReelTimeCalc({ w, prefs, onPrefs }: { w: Wrapped; prefs: ReelPre
       meta: rt?.rate,
     },
     {
+      title: 'Hochrechnung aus deinen Likes',
+      text: rt?.fromLikes
+        ? `Du hast ${rt.fromLikes.value.liked.toLocaleString('de-DE')} Reels geliked. Wenn du etwa jedes ${prefs.likeEvery}. Reel likest, sind das ${rt.fromLikes.value.reels.toLocaleString('de-DE')} gesehene Reels.`
+        : 'Zu wenige gelikte Reels im Export.',
+      value: rt?.fromLikes ? fmtD(rt.fromLikes.value.minutes) : '–',
+      meta: rt?.fromLikes,
+    },
+    {
       title: 'Sichere Untergrenze',
       text: rt?.lowerBound
         ? `${rt.lowerBound.value.reels.toLocaleString('de-DE')} verschiedene Reels hast du verschickt, geliked oder gespeichert. Die musst du mindestens einmal gesehen haben.`
@@ -118,6 +126,13 @@ export function ReelTimeCalc({ w, prefs, onPrefs }: { w: Wrapped; prefs: ReelPre
           <span className="mt-1 block text-sm text-paper/60">Wer oft weiterwischt, nimmt weniger, wer Reels zu Ende schaut, mehr.</span>
           <input type="range" min={5} max={60} step={5} value={prefs.secPerReel} onChange={(e) => set({ secPerReel: Number(e.target.value) })} className="mt-3 h-8 w-full accent-pink" aria-label="Sekunden pro Reel" />
           <span className="flex justify-between text-xs text-paper/55"><span>schnell weiter</span><span>immer bis zum Ende</span></span>
+        </label>
+
+        <label className="mt-7 block">
+          <span className="flex justify-between font-semibold"><span>4. Jedes wievielte Reel likest du?</span><span className="tabular">jedes {prefs.likeEvery}.</span></span>
+          <span className="mt-1 block text-sm text-paper/60">Likest du selten, schieb nach rechts. Dann hast du mehr gesehen.</span>
+          <input type="range" min={2} max={100} step={1} value={prefs.likeEvery} onChange={(e) => set({ likeEvery: Number(e.target.value) })} className="mt-3 h-8 w-full accent-pink" aria-label="Jedes wievielte Reel likest du" />
+          <span className="flex justify-between text-xs text-paper/55"><span>like fast alles</span><span>like fast nie</span></span>
         </label>
 
         <button type="button" onClick={() => onPrefs(DEFAULT_REEL_PREFS)} className="mt-7 inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm text-paper/70 ring-1 ring-white/15 hover:text-paper">
