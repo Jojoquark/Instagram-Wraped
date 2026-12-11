@@ -93,23 +93,23 @@ describe('builder + analysis on demo export', () => {
     expect(rt.best.basis).toBe('rate')
     // the provable lower bound must not exceed the projection
     expect(rt.lowerBound!.value.minutes).toBeLessThan(rt.rate!.value.minutes)
-    const manual = analyze(noLog, 2026, { secPerReel: 20, dailyMinutes: 60, reelShare: 0.5, likeEvery: 20 }).reelTime!
+    const manual = analyze(noLog, 2026, { secPerReel: 20, dailyMinutes: 60, reelShare: 0.5 }).reelTime!
     expect(manual.best.basis).toBe('manual')
     expect(manual.manual!.value.minutesPerDay).toBe(30)
 
-    // a sparse "videos watched" log (a sample) must not drag the estimate below the like projection
+    // a sparse "videos watched" log (a sample) must not drag the estimate below the activity projection
     const sparse = { ...noLog, videosWatched: data.videosWatched.slice(0, 12) }
     sparse.videosWatched = sparse.videosWatched.map((x, i) => ({ ...x, t: Date.UTC(2026, 0, 1) + i * 25 * 86_400_000 }))
     const s2 = analyze(sparse, 2026).reelTime!
-    expect(s2.best.basis).toBe('likes')
+    expect(s2.best.basis).toBe('activity')
     expect(s2.best.count).toBeGreaterThanOrEqual(s2.lowerBound!.value.reels)
   })
 
-  it('measures the like rate from the reel view log', () => {
+  it('measures from the reel view log how often you like, send or save', () => {
     // the demo export has such a log too
     const demo = analyze(data, 2026).reelTime!
-    expect(demo.calibration!.likeEvery).toBeGreaterThan(3)
-    expect(demo.best.basis).toBe('likes')
+    expect(demo.calibration!.actEvery).toBeGreaterThan(2)
+    expect(demo.best.basis).toBe('activity')
 
     const DAY = 86_400_000
     const start = Date.UTC(2026, 10, 10)
@@ -125,17 +125,44 @@ describe('builder + analysis on demo export', () => {
     const rt = analyze({ ...data, likes, saved: [], threads: [], reelsViewed }, 2026).reelTime!
     const cal = rt.calibration!
     expect(cal.viewed).toBe(402)
-    expect(cal.likedInWindow).toBe(100)
+    expect(cal.actedInWindow).toBe(100)
     expect(cal.coverage).toBeCloseTo(0.9)
     expect(cal.watchedInWindow).toBe(Math.round(402 / 0.9))
-    expect(cal.likeEvery).toBeCloseTo(4.47, 1)
-    expect(rt.fromLikes!.value.source).toBe('measured')
-    expect(rt.best.basis).toBe('likes')
-    expect(rt.best.count).toBe(Math.round(400 * cal.likeEvery))
+    expect(cal.actEvery).toBeCloseTo(4.47, 1)
+    expect(rt.fromActivity!.value.source).toBe('measured')
+    expect(rt.best.basis).toBe('activity')
+    expect(rt.best.count).toBe(Math.round(400 * cal.actEvery))
     // an explicit choice still wins over the measurement
-    const own = analyze({ ...data, likes, saved: [], threads: [], reelsViewed }, 2026, { secPerReel: 20, reelShare: 0.5, likeEvery: 10 }).reelTime!
-    expect(own.fromLikes!.value.source).toBe('user')
+    const own = analyze({ ...data, likes, saved: [], threads: [], reelsViewed }, 2026, { secPerReel: 20, reelShare: 0.5, actEvery: 10 }).reelTime!
+    expect(own.fromActivity!.value.source).toBe('user')
     expect(own.best.count).toBe(4000)
+  })
+
+  it('projects from sent reels for people who never like', () => {
+    const DAY = 86_400_000
+    const start = Date.UTC(2026, 10, 10)
+    const me = data.ownerSenderName!
+    // 300 reels sent over the year, 60 of them inside the 30-day log window; not a single like
+    const sent = Array.from({ length: 300 }, (_, i) => ({ t: i < 60 ? start + (i % 30) * DAY + 3600_000 : Date.UTC(2026, 0, 5) + i * DAY, s: me, k: 'reel' as const, rid: `S${i}` }))
+    const threads = [{ id: 'friend_1', title: 'Friend', participants: [me, 'Friend'], isGroup: false, isRequest: false, messages: sent, reactionsGiven: [] }]
+    const reelsViewed = [
+      ...sent.slice(0, 60).map((x) => ({ t: x.t, rid: x.rid })),
+      ...Array.from({ length: 540 }, (_, i) => ({ t: start + (i % 30) * DAY + 7200_000, rid: `V${i}` })),
+      { t: start, rid: 'V-first' },
+      { t: start + 30 * DAY, rid: 'V-last' },
+    ]
+    const base = { ...data, likes: [], saved: [], threads, videosWatched: [] }
+    const rt = analyze({ ...base, reelsViewed }, 2026).reelTime!
+    expect(rt.funnel.liked).toBe(0)
+    expect(rt.calibration!.actedInWindow).toBe(60)
+    expect(rt.calibration!.actEvery).toBeCloseTo(602 / 60, 1)
+    expect(rt.best.basis).toBe('activity')
+    expect(rt.best.count).toBe(Math.round(300 * rt.calibration!.actEvery))
+    // without any view log the sent reels still carry the (assumed) projection, far above the 300 sent
+    const noLog = analyze({ ...base, reelsViewed: [] }, 2026).reelTime!
+    expect(noLog.fromActivity!.value.source).toBe('assumed')
+    expect(noLog.best.basis).toBe('activity')
+    expect(noLog.best.count).toBe(300 * 20)
   })
 
   it('reads the reel view log and drops story entries', () => {

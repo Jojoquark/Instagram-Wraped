@@ -86,13 +86,13 @@ export interface ReelPrefs {
   dailyMinutes?: number
   /** share of Instagram time spent on reels, 0–1 (only used with dailyMinutes) */
   reelShare: number
-  /** you like roughly every N-th reel you watch; unset = measured from the export (or 20) */
-  likeEvery?: number
+  /** with roughly every N-th reel you watch you do something (like, send, save); unset = measured from the export (or the fallback) */
+  actEvery?: number
 }
 
 export const DEFAULT_REEL_PREFS: ReelPrefs = { secPerReel: 20, reelShare: 0.5 }
-/** used when neither the user nor the export says how often they like */
-export const FALLBACK_LIKE_EVERY = 20
+/** used when neither the user nor the export says how often they like, send or save a reel */
+export const FALLBACK_ACT_EVERY = 20
 
 export interface ReelTime {
   prefs: ReelPrefs
@@ -102,30 +102,30 @@ export interface ReelTime {
   lowerBound?: Stat<{ reels: number; minutes: number }>
   /** rate from Instagram's short "videos watched" log, projected onto the period */
   rate?: Stat<{ videos: number; windowDays: number; from: string; to: string; minutesPerDay: number; minutes: number }>
-  /** liked reels × "you like every N-th reel" */
-  fromLikes?: Stat<{ liked: number; reels: number; minutes: number; likeEvery: number; source: 'measured' | 'user' | 'assumed' }>
+  /** reels liked, sent or saved × "with every N-th reel you do something" */
+  fromActivity?: Stat<{ reels: number; acted: number; liked: number; sent: number; saved: number; minutes: number; actEvery: number; source: 'measured' | 'user' | 'assumed' }>
   /**
-   * Measured from Instagram's ~30-day reel view log: which share of the reels you liked in that window
-   * also appear in the log (= how complete the log is), and from that how often you like.
+   * Measured from Instagram's ~30-day reel view log: which share of the reels you liked, sent or saved in
+   * that window also appear in the log (= how complete the log is), and from that how often you act.
    */
   calibration?: {
     viewed: number
     from: string
     to: string
     windowDays: number
-    likedInWindow: number
+    actedInWindow: number
     overlap: number
     /** share of liked reels that the log contains, 0–1 */
     coverage: number
     /** estimated reels watched in the window, corrected for the log's gaps */
     watchedInWindow: number
     perDay: number
-    likeEvery: number
+    actEvery: number
   }
   /** from the user's own screen-time input */
   manual?: Stat<{ minutesPerDay: number; minutes: number }>
   /** the most informative available value; count = estimated number of reels watched */
-  best: { minutes: number; count: number; basis: 'manual' | 'rate' | 'likes' | 'lower'; meta: Meta }
+  best: { minutes: number; count: number; basis: 'manual' | 'rate' | 'activity' | 'lower'; meta: Meta }
   /** what you did with reels in the period (exact counts of unique reels) */
   funnel: { liked: number; saved: number; sent: number; received: number }
   /** most-watched accounts in Instagram's short "videos watched" log */

@@ -21,8 +21,8 @@ export default function App() {
   const [reelPrefs, setReelPrefs] = useState<ReelPrefs>(() => {
     try {
       const p = { ...DEFAULT_REEL_PREFS, ...JSON.parse(localStorage.getItem('iw-reel-prefs') ?? '{}') }
-      // 20 was the old built-in default, not a choice: let the measured value win
-      if (p.likeEvery === 20) delete p.likeEvery
+      // older versions stored a likes-only factor; it means something else now
+      delete p.likeEvery
       return p
     } catch { return DEFAULT_REEL_PREFS }
   })

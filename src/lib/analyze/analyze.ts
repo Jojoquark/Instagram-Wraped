@@ -2,7 +2,7 @@ import type { NExport, NMessage, NTimedOwner } from '../parse/types'
 import { extractEmojis, normalizeEmoji } from '../parse/text'
 import { compileArtists, type CompiledArtist } from './artists'
 import { computePersonality } from './personality'
-import { DEFAULT_REEL_PREFS, FALLBACK_LIKE_EVERY, type ArtistHit, type Award, type Contact, type Meta, type Quality, type Ranked, type ReelPrefs, type ReelTime, type Stat, type Wrapped } from './types'
+import { DEFAULT_REEL_PREFS, FALLBACK_ACT_EVERY, type ArtistHit, type Award, type Contact, type Meta, type Quality, type Ranked, type ReelPrefs, type ReelTime, type Stat, type Wrapped } from './types'
 
 export const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
 export const MONTHS_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez']
@@ -627,7 +627,7 @@ function buildAvailability(d: NExport): Wrapped['availability'] {
     { label: 'Gespeichert', quality: ok('saved') ? 'exact' : 'unavailable', note: ok('saved') ? 'Speicherdatum' : 'Nicht im Export.' },
     { label: 'Eigene Stories & Beiträge', quality: ok('stories') || ok('posts') ? 'exact' : 'unavailable', note: ok('stories') || ok('posts') ? 'Veröffentlichungsdatum' : 'Nicht im Export.' },
     { label: 'Follower-Entwicklung', quality: ok('followers') ? 'estimated' : 'unavailable', note: ok('followers') ? 'Nur aktuelle Follower mit Folgedatum – Verluste nicht rekonstruierbar' : 'Nicht im Export.' },
-    { label: 'Reel-Zeit', quality: 'estimated', note: 'Instagram exportiert keine Wiedergabedauer. Geschätzt aus deinen Likes (Like-Quote aus dem Reel-Verlauf gemessen), dem Reel-Verlauf oder deiner Bildschirmzeit-Angabe, nie unter den nachweislich angefassten Reels.' },
+    { label: 'Reel-Zeit', quality: 'estimated', note: 'Instagram exportiert keine Wiedergabedauer. Geschätzt aus deinen gelikten, verschickten und gespeicherten Reels (Quote aus dem Reel-Verlauf gemessen), dem Reel-Verlauf oder deiner Bildschirmzeit-Angabe, nie unter den nachweislich angefassten Reels.' },
     { label: 'Aufrufe & Reichweite eigener Beiträge', quality: 'unavailable', note: 'Nicht Teil des persönlichen Datenexports.' },
   ]
   return rows
@@ -641,10 +641,10 @@ function buildAvailability(d: NExport): Wrapped['availability'] {
  *  1. Lower bound: every reel you provably touched (sent, liked, saved) must have been watched at
  *     least once → unique reels × assumed seconds.
  *  2. Calibration: story_interactions/stories_viewed.json is (despite its name) a ~30-day log of watched
- *     reels. Liked reels are watched for sure, so the share of liked reels found in the log tells how
- *     complete the log is; corrected views ÷ likes in that window = how often the person likes.
+ *     reels. Reels you liked, sent or saved are watched for sure, so their share found in the log tells
+ *     how complete it is; corrected views ÷ those reels = with every how-many-th reel you do something.
  *  3. Rate: reels per day from that log (or the sparse videos_watched.json), projected onto the period.
- *  4. Likes: liked reels in the period × measured (or chosen, or assumed) "likes every N-th reel".
+ *  4. Activity: reels liked, sent or saved in the period × measured (or chosen, or assumed) factor.
  *  5. Manual: the user's own daily screen time × their estimated reel share.
  */
 function estimateReelTime(
@@ -693,17 +693,21 @@ function estimateReelTime(
     const from = ts[0]
     const to = ts[ts.length - 1]
     const windowDays = Math.max(1, Math.round((to - from) / DAY) || 1)
-    // all likes in the log's window, whatever year is analysed: this measures behaviour, not the period
-    const likedInWindow = new Set<string>()
-    for (const x of d.likes) if (x.rid && x.t >= from && x.t <= to) likedInWindow.add(x.rid)
+    // every reel liked, sent or saved in the log's window, whatever year is analysed: this measures
+    // behaviour, not the period. People who never like but send a lot are measured just as well.
+    const inWin = (t: number) => t >= from && t <= to
+    const actedInWindow = new Set<string>()
+    for (const x of d.likes) if (x.rid && inWin(x.t)) actedInWindow.add(x.rid)
+    for (const x of d.saved) if (x.rid && inWin(x.t)) actedInWindow.add(x.rid)
+    for (const th of d.threads) for (const m of th.messages) if (m.k === 'reel' && m.s === me && m.rid && inWin(m.t)) actedInWindow.add(m.rid)
     let overlap = 0
-    for (const id of likedInWindow) if (viewedIds.has(id)) overlap++
-    if (likedInWindow.size >= 20 && overlap >= 10) {
-      // a liked reel was certainly watched, so the share of liked reels found in the log says how complete it is
-      const coverage = Math.min(1, Math.max(0.2, overlap / likedInWindow.size))
+    for (const id of actedInWindow) if (viewedIds.has(id)) overlap++
+    if (actedInWindow.size >= 20 && overlap >= 10) {
+      // a reel you liked or sent was certainly watched, so the share of them found in the log says how complete it is
+      const coverage = Math.min(1, Math.max(0.2, overlap / actedInWindow.size))
       const watchedInWindow = Math.round(viewedIds.size / coverage)
-      const likeEvery = Math.min(200, Math.max(1.5, watchedInWindow / likedInWindow.size))
-      out.calibration = { viewed: viewedIds.size, from: dayKey(from), to: dayKey(to), windowDays, likedInWindow: likedInWindow.size, overlap, coverage, watchedInWindow, perDay: watchedInWindow / windowDays, likeEvery }
+      const actEvery = Math.min(200, Math.max(1.2, watchedInWindow / actedInWindow.size))
+      out.calibration = { viewed: viewedIds.size, from: dayKey(from), to: dayKey(to), windowDays, actedInWindow: actedInWindow.size, overlap, coverage, watchedInWindow, perDay: watchedInWindow / windowDays, actEvery }
     }
   }
 
@@ -717,7 +721,7 @@ function estimateReelTime(
     const minutesPerDay = (cal.perDay * sec) / 60
     out.rate = {
       value: { videos: cal.watchedInWindow, windowDays: cal.windowDays, from: cal.from, to: cal.to, minutesPerDay, minutes: minutesPerDay * days },
-      ...meta('estimated', 'your_instagram_activity/story_interactions/stories_viewed.json (Reel-Verlauf)', `${cal.viewed.toLocaleString('de-DE')} Reels im Verlauf, darin ${Math.round(cal.coverage * 100)} % deiner in der Zeit gelikten Reels → ≈ ${cal.watchedInWindow.toLocaleString('de-DE')} Reels in ${cal.windowDays} Tagen × ${days} Tage. ${assumption}`, `Instagram speichert diesen Verlauf nur für etwa einen Monat (${formatDay(cal.from)} – ${formatDay(cal.to, true)}). Die Hochrechnung geht davon aus, dass du das ganze Jahr so viel geschaut hast wie in diesem Monat.`),
+      ...meta('estimated', 'your_instagram_activity/story_interactions/stories_viewed.json (Reel-Verlauf)', `${cal.viewed.toLocaleString('de-DE')} Reels im Verlauf, darin ${Math.round(cal.coverage * 100)} % der Reels, die du in der Zeit geliked, verschickt oder gespeichert hast, → ≈ ${cal.watchedInWindow.toLocaleString('de-DE')} Reels in ${cal.windowDays} Tagen × ${days} Tage. ${assumption}`, `Instagram speichert diesen Verlauf nur für etwa einen Monat (${formatDay(cal.from)} – ${formatDay(cal.to, true)}). Die Hochrechnung geht davon aus, dass du das ganze Jahr so viel geschaut hast wie in diesem Monat.`),
     }
   } else {
     const watched = d.videosWatched.map((x) => x.t).sort((a, b) => a - b)
@@ -733,21 +737,22 @@ function estimateReelTime(
     }
   }
 
-  // 4. projection from likes: the like log covers the whole year, so busy and quiet months both count
-  const likeSource: 'user' | 'measured' | 'assumed' = prefs.likeEvery ? 'user' : cal ? 'measured' : 'assumed'
-  const likeEvery = prefs.likeEvery || cal?.likeEvery || FALLBACK_LIKE_EVERY
-  if (funnel.liked >= 20) {
-    const est = Math.round(funnel.liked * likeEvery)
-    const every = fmtEvery(likeEvery)
+  // 4. projection from everything you did with reels (liked, sent, saved): the logs cover the whole
+  // year, so busy and quiet months both count, and it works for people who never like
+  const actSource: 'user' | 'measured' | 'assumed' = prefs.actEvery ? 'user' : cal ? 'measured' : 'assumed'
+  const actEvery = prefs.actEvery || cal?.actEvery || FALLBACK_ACT_EVERY
+  if (reels >= 20) {
+    const est = Math.round(reels * actEvery)
+    const every = fmtEvery(actEvery)
     const how =
-      likeSource === 'measured'
-        ? `Gemessen: In deinem Reel-Verlauf (${formatDay(cal!.from)} – ${formatDay(cal!.to, true)}) hast du ${cal!.likedInWindow.toLocaleString('de-DE')} von ≈ ${cal!.watchedInWindow.toLocaleString('de-DE')} Reels geliked, also etwa jedes ${every}.`
-        : likeSource === 'user'
-          ? `Deine Angabe: du likest jedes ${every}. Reel.`
-          : `Annahme: du likest jedes ${every}. Reel (anpassbar).`
-    out.fromLikes = {
-      value: { liked: funnel.liked, reels: est, minutes: (est * sec) / 60, likeEvery, source: likeSource },
-      ...meta('estimated', 'likes/liked_posts.json (Reel-Links)' + (likeSource === 'measured' ? ' + Reel-Verlauf' : ''), `${funnel.liked.toLocaleString('de-DE')} gelikte Reels × ${every}. ${how} ${assumption}`, likeSource === 'measured' ? 'Geht davon aus, dass du das ganze Jahr ähnlich oft likest wie im gemessenen Monat. Monate, in denen du mehr geschaut hast, zählen über deine Likes mit.' : 'Wie oft du likest, ist eine Annahme. Wer selten likt, hat deutlich mehr gesehen.'),
+      actSource === 'measured'
+        ? `Gemessen: In deinem Reel-Verlauf (${formatDay(cal!.from)} – ${formatDay(cal!.to, true)}) hast du mit ${cal!.actedInWindow.toLocaleString('de-DE')} von ≈ ${cal!.watchedInWindow.toLocaleString('de-DE')} Reels etwas gemacht, also mit etwa jedem ${every}.`
+        : actSource === 'user'
+          ? `Deine Angabe: mit jedem ${every}. Reel machst du etwas.`
+          : `Annahme: mit jedem ${every}. Reel machst du etwas (anpassbar).`
+    out.fromActivity = {
+      value: { reels: est, acted: reels, liked: funnel.liked, sent: funnel.sent, saved: funnel.saved, minutes: (est * sec) / 60, actEvery, source: actSource },
+      ...meta('estimated', 'Gelikte, verschickte und gespeicherte Reels' + (actSource === 'measured' ? ' + Reel-Verlauf' : ''), `${reels.toLocaleString('de-DE')} verschiedene Reels geliked, verschickt oder gespeichert × ${every}. ${how} ${assumption}`, actSource === 'measured' ? 'Geht davon aus, dass du das ganze Jahr ähnlich oft likest, verschickst oder speicherst wie im gemessenen Monat.' : 'Wie oft du mit einem Reel etwas machst, ist eine Annahme. Wer selten likt oder verschickt, hat deutlich mehr gesehen.'),
     }
   }
 
@@ -764,13 +769,20 @@ function estimateReelTime(
   // Never below what you provably touched. With a measured like rate the like projection is best: it
   // covers the whole year. Otherwise take the higher projection, because short view logs are samples.
   const floor = out.lowerBound?.value.reels ?? 0
-  const likesBest = out.fromLikes && { minutes: out.fromLikes.value.minutes, count: out.fromLikes.value.reels, basis: 'likes' as const, meta: out.fromLikes }
+  const actBest = out.fromActivity && { minutes: out.fromActivity.value.minutes, count: out.fromActivity.value.reels, basis: 'activity' as const, meta: out.fromActivity }
   const rateBest = out.rate && { minutes: out.rate.value.minutes, count: count(out.rate.value.minutes), basis: 'rate' as const, meta: out.rate }
-  const proj = likesBest && likeSource !== 'assumed' ? likesBest : [likesBest, rateBest].filter((x) => !!x).sort((a, b) => b.count - a.count)[0]
+  const proj = actBest && actSource !== 'assumed' ? actBest : [actBest, rateBest].filter((x) => !!x).sort((a, b) => b.count - a.count)[0]
   if (out.manual) out.best = { minutes: out.manual.value.minutes, count: count(out.manual.value.minutes), basis: 'manual', meta: out.manual }
   else if (proj && proj.count > floor) out.best = proj
   else if (out.lowerBound) out.best = { minutes: out.lowerBound.value.minutes, count: floor, basis: 'lower', meta: out.lowerBound }
   return out.best ? (out as ReelTime) : undefined
+}
+
+/** "geliked, verschickt oder gespeichert", leaving out what the person never does */
+export function actVerbs(v: { liked: number; sent: number; saved: number }, join = 'oder'): string {
+  const w = [v.liked && 'geliked', v.sent && 'verschickt', v.saved && 'gespeichert'].filter(Boolean) as string[]
+  if (!w.length) return 'verschickt'
+  return w.length === 1 ? w[0] : `${w.slice(0, -1).join(', ')} ${join} ${w[w.length - 1]}`
 }
 
 /** 3.83 → "3,8", 24.6 → "25" */

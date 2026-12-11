@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { fmtEvery, formatDay, formatDuration } from '../../lib/analyze/analyze'
+import { actVerbs, fmtEvery, formatDay, formatDuration } from '../../lib/analyze/analyze'
 import type { Wrapped } from '../../lib/analyze/types'
 import { ContactAvatar } from '../../components/ContactAvatar'
 import { CountUp } from '../../components/CountUp'
@@ -22,8 +22,8 @@ export function ReelTimeSlide({ w }: { w: Wrapped }) {
   const basisText =
     basis === 'manual'
       ? 'Berechnet aus deiner Bildschirmzeit-Angabe.'
-      : basis === 'likes'
-        ? `Hochgerechnet aus deinen ${rt.fromLikes!.value.liked.toLocaleString('de-DE')} gelikten Reels. ${rt.fromLikes!.value.source === 'measured' ? 'Gemessen an deinem Reel-Verlauf' : rt.fromLikes!.value.source === 'user' ? 'Laut deiner Angabe' : 'Annahme'}: du likest etwa jedes ${fmtEvery(rt.fromLikes!.value.likeEvery)}. Reel.`
+      : basis === 'activity'
+        ? `Hochgerechnet aus ${rt.fromActivity!.value.acted.toLocaleString('de-DE')} Reels, die du ${actVerbs(rt.fromActivity!.value)} hast. ${rt.fromActivity!.value.source === 'measured' ? 'Gemessen an deinem Reel-Verlauf' : rt.fromActivity!.value.source === 'user' ? 'Laut deiner Angabe' : 'Annahme'}: Das passiert bei etwa jedem ${fmtEvery(rt.fromActivity!.value.actEvery)}. Reel.`
       : basis === 'rate'
         ? `Hochgerechnet aus deinem Verlauf vom ${formatDay(rt.rate!.value.from)} bis ${formatDay(rt.rate!.value.to)}.`
         : 'Mindestens: nur Reels, die du verschickt, geliked oder gespeichert hast.'
@@ -125,7 +125,7 @@ export function ReelCountSlide({ w }: { w: Wrapped }) {
             </Rise>
           )}
           {top && <Rise d={1.3} className="mt-[1.6cqh] flex items-center gap-[2.5cqw] text-[3.6cqw] text-paper/90"><ContactAvatar name={'@' + top.name} username={top.name} className="h-[9cqw] w-[9cqw]" /><span>Zuletzt am meisten geschaut: <b>{n('@' + top.name)}</b></span></Rise>}
-          <Footnote className="mt-[1.2cqh]">{lower ? 'Gezählt: verschiedene Reels, die du verschickt, geliked oder gespeichert hast. Nur angesehene fehlen.' : `${rt.fromLikes?.value.source === 'measured' && rt.best.basis === 'likes' ? `Hochrechnung: Instagram speichert nur einen Monat Reel-Verlauf. Darin likest du etwa jedes ${fmtEvery(rt.fromLikes.value.likeEvery)}. Reel, das gilt hier für alle Likes des Jahres.` : 'Schätzung, Instagram speichert nicht, was du schaust.'} In der Übersicht kannst du sie genauer machen. Daumen-Strecke: ca. 8 cm pro Wisch.`}</Footnote>
+          <Footnote className="mt-[1.2cqh]">{lower ? 'Gezählt: verschiedene Reels, die du verschickt, geliked oder gespeichert hast. Nur angesehene fehlen.' : `${rt.fromActivity?.value.source === 'measured' && rt.best.basis === 'activity' ? `Hochrechnung: Instagram speichert nur einen Monat Reel-Verlauf. Darin hast du etwa jedes ${fmtEvery(rt.fromActivity.value.actEvery)}. Reel ${actVerbs(rt.fromActivity.value, 'oder')}. Das gilt hier fürs ganze Jahr.` : 'Schätzung, Instagram speichert nicht, was du schaust.'} In der Übersicht kannst du sie genauer machen. Daumen-Strecke: ca. 8 cm pro Wisch.`}</Footnote>
         </div>
       </SlideBody>
     </div>
