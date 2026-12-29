@@ -34,7 +34,7 @@ Das Konto ist anonym und hängt am Handy. Wer die App löscht, fängt in der Ran
 
 ## Skiline
 
-Skiline dokumentiert keine öffentliche Schnittstelle. Die App liest deshalb nicht automatisch mit, sondern gleicht eine kopierte oder getippte Liste (Uhrzeit und Lift) mit den per GPS erkannten Fahrten ab. Der Einleser setzt kein festes Format voraus, ist aber **nicht mit einer echten Skiline-Seite getestet**.
+Skiline dokumentiert keine öffentliche Schnittstelle und untersagt in seiner `robots.txt` automatische Zugriffe auf die Skitag-Seiten. Die App liest deshalb nicht automatisch mit, sondern gleicht eine kopierte oder getippte Liste (Uhrzeit und Lift) mit den per GPS erkannten Fahrten ab. Der Einleser setzt kein festes Format voraus, ist aber **nicht mit einer echten Skiline-Seite getestet**.
 
 Mit einem Partnerzugang von Skiline (Alturos Destinations) ließe sich das automatisieren: Die Daten müssen nur als `PassEntry[]` bei `setPass()` ankommen, Abgleich und Anzeige sind fertig. Zugangsdaten gehören dann auf einen Server, nicht in die App.
 

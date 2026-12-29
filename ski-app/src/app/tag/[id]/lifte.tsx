@@ -32,7 +32,7 @@ export default function Lifts() {
     setError('')
     try {
       if (pass) await Clipboard.setStringAsync(pass)
-      await Linking.openURL('https://www.skiline.cc')
+      await Linking.openURL('https://app.skiline.cc')
     } catch {
       setError('Skiline lässt sich nicht öffnen. Geh im Browser auf skiline.cc.')
     }

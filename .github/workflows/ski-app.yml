@@ -86,7 +86,7 @@ jobs:
       - run: npx expo prebuild --platform ios
       - name: Für den Simulator bauen
         run: |
-          set -o pipefail
-          xcodebuild -workspace ios/Falllinie.xcworkspace -scheme Falllinie -configuration Release \
+          xcodebuild -quiet -workspace ios/Falllinie.xcworkspace -scheme Falllinie -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: .*SkiMotion|BUILD"
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 \
+            || { grep -E "error|FAILED|failed" build.log | grep -v export | head -60; tail -40 build.log; exit 1; }
