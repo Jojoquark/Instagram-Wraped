@@ -20,12 +20,14 @@ Expo Go reicht nicht: Dort gibt es weder Hintergrundbetrieb noch das Sensormodul
 
 ## Freunde und Urlaube einrichten
 
-Ohne diesen Schritt läuft alles außer Freunden, Ranglisten und gemeinsamen Urlauben.
+Die App ist mit dem Supabase-Projekt „falllinie“ (Frankfurt) verbunden, das Schema ist eingespielt. **Anonymous sign-ins** müssen dort eingeschaltet sein (Schritt 3). Kostenlose Projekte pausiert Supabase nach etwa einer Woche ohne Nutzung, im Dashboard lassen sie sich wieder starten.
+
+Für ein eigenes Projekt:
 
 1. Auf <https://supabase.com> ein Projekt anlegen (kostenlos, Region Europa).
 2. **SQL Editor**: Inhalt von [`supabase/schema.sql`](supabase/schema.sql) einfügen und auf **Run** tippen.
 3. **Authentication → Sign In / Providers**: **Anonymous sign-ins** einschalten.
-4. Über **Connect** oben im Projekt die Projekt-URL und den „publishable key“ (`sb_publishable_…`) kopieren und in `src/services/config.ts` eintragen, jeweils zwischen die Anführungszeichen am Zeilenende. Beide Werte sind öffentlich. Der „secret key“ gehört nie in die App.
+4. Über **Connect** oben im Projekt die Projekt-URL und den „publishable key“ (`sb_publishable_…`) kopieren und in `src/services/config.ts` eintragen. Beide Werte sind öffentlich. Der „secret key“ gehört nie in die App.
 5. Änderung pushen, GitHub baut die App neu.
 
 Alternativ gehen Umgebungsvariablen: `EXPO_PUBLIC_SUPABASE_URL` und `EXPO_PUBLIC_SUPABASE_KEY` (in `.env`, bei EAS oder als GitHub-Variable).

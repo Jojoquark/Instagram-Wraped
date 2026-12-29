@@ -48,6 +48,7 @@ export async function joinFriends() {
   let id = await userId()
   if (!id) {
     const { data, error } = await sb().auth.signInAnonymously()
+    if (error?.code === 'anonymous_provider_disabled') throw new Error('Im Supabase-Projekt sind „Anonymous sign-ins“ noch ausgeschaltet.')
     if (error || !data.user) throw new Error(error?.message ?? 'Anmeldung fehlgeschlagen')
     id = data.user.id
   }

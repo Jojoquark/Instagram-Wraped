@@ -5,7 +5,7 @@ import * as Sharing from 'expo-sharing'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef } from 'react'
 import { AccessibilityInfo, Alert, Platform, Pressable, View } from 'react-native'
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { captureRef } from 'react-native-view-shot'
 import type { Person } from '@/engine/board'
@@ -18,7 +18,7 @@ import { tripDates } from '@/ui/format'
 import { Button, Screen, Txt } from '@/ui/kit'
 import { buildSlides, type Slide } from '@/ui/wrapped'
 
-const SECONDS = 7
+const SLIDE_MS = 8000
 
 export default function Wrapped() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -58,7 +58,7 @@ function Player({ slides }: { slides: Slide[] }) {
   const [sharing, setSharing] = useState(false)
   const shot = useRef<ComponentRef<typeof View>>(null)
   const progress = useSharedValue(0)
-  const held = useRef(false)
+  const clock = useRef({ slide: 0, spent: 0 })
   const n = Math.min(i, slides.length - 1)
   const slide = slides[n]
   const last = n === slides.length - 1
@@ -66,31 +66,35 @@ function Player({ slides }: { slides: Slide[] }) {
   const stop = paused || reader || sharing || last
 
   useEffect(() => {
+    // Im Browser meldet diese Abfrage immer einen aktiven Screenreader.
+    if (Platform.OS === 'web') return
     AccessibilityInfo.isScreenReaderEnabled().then(setReader)
     const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setReader)
     return () => sub.remove()
   }, [])
+  // Die Zeit zählt hier und nicht der Balken: Auf dem Handy liefert progress.value direkt
+  // nach dem Setzen noch den alten Wert, dann würden alle Bilder sofort durchlaufen.
   useEffect(() => {
-    progress.value = last ? 1 : 0
-  }, [n, last, progress])
-  useEffect(() => {
+    if (clock.current.slide !== n) clock.current = { slide: n, spent: 0 }
+    const spent = clock.current.spent
+    progress.value = last ? 1 : spent / SLIDE_MS
     if (stop) return
-    const left = (1 - progress.value) * SECONDS * 1000
-    progress.value = withTiming(1, { duration: left, easing: Easing.linear })
-    const timer = setTimeout(() => setI((x) => Math.min(x + 1, slides.length - 1)), left)
+    const left = SLIDE_MS - spent
+    const start = Date.now()
+    // Der Balken zeigt nur Zeit an und läuft auch bei reduzierter Bewegung.
+    progress.value = withTiming(1, { duration: left, easing: Easing.linear, reduceMotion: ReduceMotion.Never })
+    const timer = setTimeout(() => setI(n + 1), left)
     return () => {
       clearTimeout(timer)
       cancelAnimation(progress)
+      clock.current.spent = Math.min(SLIDE_MS, spent + Date.now() - start)
     }
-  }, [n, stop, slides.length, progress])
+  }, [n, stop, last, progress])
   const fill = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }))
 
-  const tap = (by: number) => () => {
-    // Loslassen nach dem Anhalten soll nicht weiterblättern.
-    if (held.current) held.current = false
-    else setI(Math.max(0, Math.min(slides.length - 1, n + by)))
-  }
-  const hold = { onLongPress: () => ((held.current = true), setPaused(true)), onPressOut: () => setPaused(false), delayLongPress: 220 }
+  const tap = (by: number) => () => setI(Math.max(0, Math.min(slides.length - 1, n + by)))
+  // Nach langem Drücken löst onPress nicht aus, Loslassen blättert also nicht weiter.
+  const hold = { onLongPress: () => setPaused(true), onPressOut: () => setPaused(false), delayLongPress: 220 }
 
   const share = async () => {
     setSharing(true)
