@@ -11,10 +11,11 @@ Ski-Tracker für iPhone und Android: Tempo, Höhenmeter, Abfahrten, Lifte, Techn
 Die APK ist mit einem öffentlichen Testschlüssel signiert. Sie passt zum Ausprobieren, nicht für den Play Store.
 
 ### iPhone
-Apple verlangt eine Signatur, es gibt also keine Datei zum direkten Installieren.
+Apple verlangt eine Signatur, die Datei lässt sich also nicht einfach antippen.
 
-- **Mit einem Mac, kostenlos:** Xcode installieren, iPhone per Kabel verbinden, dann `npm install` und `npx expo run:ios --device --configuration Release`. Mit kostenloser Apple-ID muss man das alle 7 Tage wiederholen.
-- **Ohne Mac:** Apple Developer Program (kostenpflichtig) und ein Expo-Konto, dann `npx eas-cli@latest build --platform ios --profile preview`.
+- **Mit Mac oder Windows, kostenlos:** Wie bei Android den neuesten grünen Lauf öffnen, `falllinie-iphone` laden und entpacken. Die `Falllinie.ipa` mit [Sideloadly](https://sideloadly.io) (Drittanbieter) und einer Apple-ID auf das angeschlossene iPhone spielen. Alle 7 Tage mit derselben Apple-ID wiederholen, ohne die App vorher zu löschen.
+- **Mit Xcode, kostenlos:** iPhone per Kabel verbinden, dann `npm install` und `npx expo run:ios --device --configuration Release`. Braucht ein aktuelles macOS und gilt ebenfalls 7 Tage.
+- **Für mehrere Leute:** Apple Developer Program (kostenpflichtig) und TestFlight, gebaut mit `npx eas-cli@latest build --platform ios`.
 
 Expo Go reicht nicht: Dort gibt es weder Hintergrundbetrieb noch das Sensormodul.
 

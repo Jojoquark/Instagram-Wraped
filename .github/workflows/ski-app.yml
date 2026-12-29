@@ -71,7 +71,7 @@ jobs:
           path: ski-app/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
-  # Prüft, dass die iPhone-App baut. Zum Installieren braucht es eine Apple-Signatur (README).
+  # Unsignierte App. Sideloadly signiert sie beim Installieren mit der eigenen Apple-ID (README).
   ios:
     runs-on: macos-latest
     timeout-minutes: 60
@@ -84,9 +84,25 @@ jobs:
           cache-dependency-path: ski-app/package-lock.json
       - run: npm ci
       - run: npx expo prebuild --platform ios
-      - name: Für den Simulator bauen
+      - name: Für das iPhone bauen
         run: |
           xcodebuild -quiet -workspace ios/Falllinie.xcworkspace -scheme Falllinie -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 \
             || { grep -E "error|FAILED|failed" build.log | grep -v export | head -60; tail -40 build.log; exit 1; }
+      - name: IPA packen und prüfen
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Falllinie.app Payload/
+          app=Payload/Falllinie.app
+          lipo -info $app/Falllinie | grep arm64
+          test -s $app/main.jsbundle
+          plutil -extract UIBackgroundModes json -o - $app/Info.plist | grep location
+          plutil -extract MinimumOSVersion raw $app/Info.plist
+          zip -qry Falllinie.ipa Payload
+          ls -lh Falllinie.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: falllinie-iphone
+          path: ski-app/Falllinie.ipa
+          if-no-files-found: error
