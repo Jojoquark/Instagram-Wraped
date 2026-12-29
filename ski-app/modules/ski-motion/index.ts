@@ -4,6 +4,8 @@ export interface MotionEvent {
   t0: number
   yaw: number[]
   g: number[]
+  /** Richtung nach oben aus Sicht des Handys */
+  up?: [number, number, number] | null
   /** Luftdruck in hPa, nur Android mit Barometer */
   p?: number | null
 }

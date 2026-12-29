@@ -2,12 +2,14 @@ import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Pressable, Share, View } from 'react-native'
 import { nameLift } from '@/engine/lifts'
+import { isDismissed } from '@/engine/falls'
 import { matchPass } from '@/engine/skiline'
 import type { Segment } from '@/engine/types'
 import { markDirty, pushDirty } from '@/services/cloud'
 import * as db from '@/services/db'
+import type { DayDetail } from '@/services/db'
 import { fetchLifts } from '@/services/osm'
-import { changed, setLiftNames, useDay, useSettings } from '@/services/store'
+import { changed, setFallFix, setLiftNames, useDay, useSettings } from '@/services/store'
 import { DayProfile, TrackMap } from '@/ui/charts'
 import { clock, count, dur, km, kmh, longDate, num } from '@/ui/format'
 import { Button, Card, Grid, H2, Note, Num, Problem, s, Screen, Sign, Title, Txt } from '@/ui/kit'
@@ -107,6 +109,9 @@ export default function Day() {
         </Grid>
       </Card>
 
+      <H2>Stürze</H2>
+      <Falls day={day} />
+
       <H2>Skipass</H2>
       <Card>
         {day.pass.length ? (
@@ -135,6 +140,42 @@ export default function Day() {
       <Button label="Teilen" onPress={share} />
       <Button kind="danger" label="Skitag löschen" onPress={remove} />
     </Screen>
+  )
+}
+
+function Falls({ day }: { day: DayDetail }) {
+  const { falls = [], stats } = day.analysis
+  const fix = day.fallFix ?? { no: [], extra: 0 }
+  const save = (next: typeof fix) => {
+    setFallFix(day.id, next)
+    if (!day.demo) {
+      markDirty(day.date)
+      pushDirty().catch(() => {})
+    }
+  }
+  const auto = falls.filter((x) => !isDismissed(x, fix.no))
+  return (
+    <Card>
+      {stats.falls == null && <Txt>Für diesen Tag gibt es keine Sensordaten. Du kannst Stürze aber selbst eintragen.</Txt>}
+      {stats.falls === 0 && <Txt>Kein Sturz erkannt. Sauber!</Txt>}
+      {auto.map((x) => (
+        <View key={x.t} style={s.row}>
+          <View style={{ flex: 1 }}>
+            <Txt style={{ fontFamily: f.bold }}>{clock(x.t)} Uhr</Txt>
+            <Note>bei {kmh(x.speed)} km/h, Aufprall {num(x.g, 1)} g</Note>
+          </View>
+          <Button kind="quiet" label="Kein Sturz" onPress={() => save({ ...fix, no: [...fix.no, x.t] })} />
+        </View>
+      ))}
+      {fix.extra > 0 && (
+        <View style={s.row}>
+          <Txt style={{ flex: 1 }}>{count(fix.extra, 'Sturz', 'Stürze')} selbst eingetragen</Txt>
+          <Button kind="quiet" label="Einen weniger" onPress={() => save({ ...fix, extra: fix.extra - 1 })} />
+        </View>
+      )}
+      <Button kind="quiet" label="Sturz eintragen" onPress={() => save({ ...fix, extra: fix.extra + 1 })} />
+      <Note>Die App holt bei einem Sturz keine Hilfe. Notruf in Europa: 112, Bergrettung in Österreich: 140.</Note>
+    </Card>
   )
 }
 

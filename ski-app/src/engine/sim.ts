@@ -38,13 +38,15 @@ export interface SimOptions {
   /** Links schwächer als rechts, 0 = gleich */
   bias?: number
   noise?: number
+  /** Stürze pro Abfahrt, Mittelwert */
+  falls?: number
 }
 
 export interface SimDay {
   points: Point[]
   motion: MotionChunk[]
   pass: PassEntry[]
-  truth: { runs: number; lifts: number; turns: number; topSpeed: number }
+  truth: { runs: number; lifts: number; turns: number; topSpeed: number; falls: number }
 }
 
 export const liftLines = (): LiftLine[] =>
@@ -55,16 +57,17 @@ export const liftLines = (): LiftLine[] =>
   }))
 
 export function simulateDay(start: number, o: SimOptions = {}): SimDay {
-  const { seed = 1, rounds = 9, skill = 0.7, bias = 0.08, noise = 1 } = o
+  const { seed = 1, rounds = 9, skill = 0.7, bias = 0.08, noise = 1, falls = 0 } = o
   const r = rng(seed)
   const gauss = () => (r() + r() + r() + r() - 2) * 1.7
   const points: Point[] = []
   const motion: MotionChunk[] = []
   const pass: PassEntry[] = []
-  const truth = { runs: 0, lifts: 0, turns: 0, topSpeed: 0 }
+  const truth = { runs: 0, lifts: 0, turns: 0, topSpeed: 0, falls: 0 }
   let t = start
   let pos: [number, number, number] = [...LIFTS[0].from]
   let drift = 0
+  let up: [number, number, number] = [0.1, 0.99, 0.1]
 
   const second = (speed: number, yaw: number[], g: number[]) => {
     drift = drift * 0.98 + gauss() * 0.25 * noise
@@ -76,7 +79,7 @@ export function simulateDay(start: number, o: SimOptions = {}): SimDay {
       speed: Math.max(0, speed + gauss() * 0.15 * noise),
       acc: 5 + r() * 5,
     })
-    motion.push({ t0: t, yaw, g })
+    motion.push({ t0: t, yaw, g, up })
     t += 1000
   }
   const still = (sec: number) => {
@@ -113,7 +116,21 @@ export function simulateDay(start: number, o: SimOptions = {}): SimDay {
     let dir = 1
     let theta = -swing
     let stop = r() < 0.4 ? direct * (0.3 + r() * 0.4) : Infinity
+    const crash = r() < falls ? direct * (0.25 + r() * 0.5) : Infinity
+    let crashed = false
     while (along < direct) {
+      if (!crashed && along > crash && v > 5) {
+        crashed = true
+        truth.falls++
+        const ten = (f: () => number) => Array.from({ length: 10 }, f)
+        second(v * 0.6, ten(() => 3 + r() * 3), [2.1, 4.6 + r(), 3.4, 1.8, 2.9, 1.2, 1.5, 1.1, 0.9, 1])
+        up = [0.9, 0.2, 0.39]
+        second(v * 0.2, ten(() => gauss() * 0.8), ten(() => 1 + gauss() * 0.3))
+        still(9 + Math.floor(r() * 12))
+        up = [0.1, 0.99, 0.1]
+        still(6)
+        v = 0
+      }
       if (along > stop) {
         still(30 + Math.floor(r() * 60))
         stop = Infinity

@@ -43,6 +43,12 @@ export default function Layout() {
       <Stack.Screen name="tag/[id]/index" options={{ title: '' }} />
       <Stack.Screen name="tag/[id]/lifte" options={{ title: 'Skipass-Abgleich' }} />
       <Stack.Screen name="tag/[id]/abfahrt/[n]" options={{ title: '' }} />
+      <Stack.Screen name="profil-bearbeiten" options={{ title: 'Dein Profil' }} />
+      <Stack.Screen name="freunde-verwalten" options={{ title: 'Freunde hinzufügen' }} />
+      <Stack.Screen name="person/[id]" options={{ title: '' }} />
+      <Stack.Screen name="urlaub/neu" options={{ title: 'Skiurlaub' }} />
+      <Stack.Screen name="urlaub/[id]" options={{ title: '' }} />
+      <Stack.Screen name="wrapped/[id]" options={{ headerShown: false, animation: 'fade' }} />
     </Stack>
   )
 }

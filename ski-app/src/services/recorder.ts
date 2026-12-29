@@ -8,7 +8,7 @@ import { localDate } from '@/engine/season'
 import type { DayAnalysis, Point } from '@/engine/types'
 import { markDirty, pushDirty } from './cloud'
 import * as db from './db'
-import { changed } from './store'
+import { changed, withFallFix } from './store'
 
 const TASK = 'falllinie-aufzeichnung'
 const SYNC_EVERY = 5 * 60_000
@@ -40,7 +40,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ 
 SkiMotion?.addListener('motion', (e) => {
   if (!rec) return
   const r = (v: number) => Math.round(v * 100) / 100
-  motionBuffer.push({ t0: e.t0, yaw: e.yaw.map(r), g: e.g.map(r), p: e.p })
+  motionBuffer.push({ t0: e.t0, yaw: e.yaw.map(r), g: e.g.map(r), up: e.up ? [r(e.up[0]), r(e.up[1]), r(e.up[2])] : null, p: e.p })
   if (motionBuffer.length >= 15) flushMotion()
 })
 if (rec) SkiMotion?.start()
@@ -145,7 +145,7 @@ export async function stopRecording(): Promise<string | null> {
   const old = db.getDay(day)
   const useful = analysis.segments.length > 0
   if (useful) {
-    db.saveDay({ id: day, date: day, demo: false, analysis, pass: old?.pass ?? [] })
+    db.saveDay(withFallFix({ id: day, date: day, demo: false, analysis, pass: old?.pass ?? [], fallFix: old?.fallFix }))
     markDirty(day)
     pushDirty().catch(() => {})
   }

@@ -1,7 +1,8 @@
 import { clean, type Clean } from './clean'
 import { bearing, dist, mean, quantile, wrapPi } from './geo'
+import { findFalls } from './falls'
 import { analyzeTechnique, sliceMotion } from './technique'
-import type { DayAnalysis, DayStats, Kind, MotionChunk, Point, Segment, TrackPoint } from './types'
+import type { DayAnalysis, DayStats, Fall, Kind, MotionChunk, Point, Segment, TrackPoint } from './types'
 
 /** Ab so vielen Metern Höhenunterschied gilt eine Richtungsänderung als echt. */
 const TURNAROUND = 25
@@ -181,6 +182,7 @@ const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d
 export function analyzeDay(raw: Point[], motion: MotionChunk[] = []): DayAnalysis {
   const p = clean(raw)
   const segments: Segment[] = []
+  const falls: Fall[] = []
   let from = 0
   let recorded = 0
   for (let i = 1; i <= p.length; i++) {
@@ -192,7 +194,12 @@ export function analyzeDay(raw: Point[], motion: MotionChunk[] = []): DayAnalysi
       const up = p[range[1]].alt > p[range[0]].alt
       for (const r of up ? splitLifts(p, range) : [range]) {
         const s = build(p, r, up, motion)
-        if (s) segments.push(s)
+        if (!s) continue
+        segments.push(s)
+        if (s.kind === 'run') {
+          // Bis 30 s nach dem Ende: Ein Sturz kann die Abfahrt beenden.
+          falls.push(...findFalls(p.filter((q) => q.t >= s.t0 && q.t <= s.t1 + 30_000), motion))
+        }
       }
     }
     from = i
@@ -200,9 +207,10 @@ export function analyzeDay(raw: Point[], motion: MotionChunk[] = []): DayAnalysi
   return {
     start: p[0]?.t ?? 0,
     end: p[p.length - 1]?.t ?? 0,
-    stats: dayStats(p, segments, recorded),
+    stats: { ...dayStats(p, segments, recorded), falls: motion.length ? falls.length : null },
     segments,
     track: buildTrack(p, segments),
+    falls,
   }
 }
 
@@ -243,6 +251,7 @@ function dayStats(p: Clean[], segments: Segment[], duration: number): DayStats {
     jumps: sum(runs, (s) => s.jumps ?? 0),
     maxG: gs.length ? Math.max(...gs) : null,
     technique: scored.length ? Math.round(mean(scored.map((r) => r.tech!.score))) : null,
+    firstRun: runs[0]?.t0 ?? null,
   }
 }
 

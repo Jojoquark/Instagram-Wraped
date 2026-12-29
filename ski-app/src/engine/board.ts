@@ -3,6 +3,9 @@ export interface Person {
   id: string
   name: string
   color: string
+  emoji?: string | null
+  style?: string | null
+  home?: string | null
   me: boolean
 }
 export interface FriendDay {
@@ -14,8 +17,18 @@ export interface FriendDay {
   runs: number
   lifts: number
   technique: number | null
+  falls?: number | null
+  jumps?: number | null
+  turns?: number | null
+  max_g?: number | null
+  alt_max?: number | null
+  longest_run?: number | null
+  time_ski?: number | null
+  time_lift?: number | null
+  /** Minuten seit Mitternacht */
+  first_run?: number | null
 }
-export type Metric = 'vert' | 'dist' | 'runs' | 'top_speed' | 'technique'
+export type Metric = 'vert' | 'dist' | 'runs' | 'top_speed' | 'technique' | 'falls'
 
 export interface Rank {
   rank: number

@@ -1,7 +1,7 @@
 import { parseDate } from '@/engine/season'
 
 const DAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
+export const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
 
 export function num(v: number, digits = 0): string {
   const [int, dec] = Math.abs(v).toFixed(digits).split('.')
@@ -26,5 +26,10 @@ export const longDate = (s: string) => {
 export const shortDate = (s: string) => {
   const d = parseDate(s)
   return `${d.getDate()}.${d.getMonth() + 1}.`
+}
+export const tripDates = (a: string, b: string) => {
+  const [x, y] = [parseDate(a), parseDate(b)]
+  if (a === b) return `${x.getDate()}. ${MONTHS[x.getMonth()]}`
+  return `${x.getDate()}.${x.getMonth() === y.getMonth() ? '' : ` ${MONTHS[x.getMonth()]}`} bis ${y.getDate()}. ${MONTHS[y.getMonth()]}`
 }
 export const count = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`

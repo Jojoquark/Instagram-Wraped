@@ -11,4 +11,6 @@ export interface DayDetail {
   analysis: DayAnalysis
   /** Liftfahrten laut Skipass */
   pass: PassEntry[]
+  /** Deine Korrekturen an der Sturzerkennung: Zeitpunkte ohne Sturz und selbst eingetragene */
+  fallFix?: { no: number[]; extra: number }
 }

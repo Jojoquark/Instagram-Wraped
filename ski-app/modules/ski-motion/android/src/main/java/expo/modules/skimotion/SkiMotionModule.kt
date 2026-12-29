@@ -154,11 +154,17 @@ class SkiMotionModule : Module(), SensorEventListener {
 
   private fun flush() {
     if (yaw.isNotEmpty()) {
-      sendEvent("motion", mapOf("t0" to chunkStart, "yaw" to yaw.toList(), "g" to g.toList(), "p" to pressure?.toDouble()))
+      sendEvent("motion", mapOf("t0" to chunkStart, "yaw" to yaw.toList(), "g" to g.toList(), "up" to up(), "p" to pressure?.toDouble()))
       yaw.clear()
       g.clear()
     }
     chunkStart = bucketStart
+  }
+
+  /** Richtung nach oben aus Sicht des Handys, Länge 1 */
+  private fun up(): List<Double>? {
+    val n = norm(gravity)
+    return if (n < 1) null else gravity.map { it / n }
   }
 
   private fun norm(v: FloatArray) = sqrt((v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).toDouble())

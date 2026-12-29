@@ -23,7 +23,7 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={tab('Fahren', 'ski')} />
       <Tabs.Screen name="tage" options={tab('Skitage', 'image-filter-hdr')} />
-      <Tabs.Screen name="freunde" options={tab('Rangliste', 'podium')} />
+      <Tabs.Screen name="freunde" options={tab('Freunde', 'account-group-outline')} />
       <Tabs.Screen name="saison" options={tab('Saison', 'chart-bar')} />
       <Tabs.Screen name="profil" options={tab('Profil', 'account-outline')} />
     </Tabs>

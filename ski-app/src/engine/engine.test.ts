@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { clean } from './clean'
 import { analyzeDay, forces } from './day'
+import { countFalls } from './falls'
 import { nameLift } from './lifts'
 import { simulateDay, liftLines } from './sim'
 import { matchPass, parsePassText } from './skiline'
@@ -115,6 +116,36 @@ describe('Technik', () => {
   it('zählt Sprünge erst ab 0,3 Sekunden', () => {
     expect(forces([1, 1, 0.1, 0.1, 1, 1]).jumps).toBe(0)
     expect(forces([1, 1, 0.1, 0.1, 0.1, 1, 1.5]).jumps).toBe(1)
+  })
+})
+
+describe('Stürze', () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    it(`findet Stürze und verwechselt sie nicht mit Pausen (Seed ${seed})`, () => {
+      const d = simulateDay(START, { seed, falls: 0.4 })
+      expect(d.truth.falls).toBeGreaterThan(0)
+      expect(analyzeDay(d.points, d.motion).falls).toHaveLength(d.truth.falls)
+      const calm = simulateDay(START, { seed })
+      expect(analyzeDay(calm.points, calm.motion).stats.falls).toBe(0)
+    })
+  }
+  it('zählt Bremsschwung mit Hinsetzen nicht als Sturz', () => {
+    const p = path(200, (i) => ({ lat: 47 + Math.min(i, 100) * 9 * M, alt: 1500 - Math.min(i, 100) * 2, speed: i < 100 ? 9 : 0 }))
+    const motion = p.map((q, i) => ({
+      t0: q.t,
+      yaw: Array(10).fill(i === 99 ? 2 : 0),
+      g: Array(10).fill(i === 99 ? 1.9 : 1),
+      up: (i < 103 ? [0, 1, 0] : [1, 0, 0]) as [number, number, number],
+    }))
+    expect(analyzeDay(p, motion).falls).toEqual([])
+  })
+  it('kennt ohne Sensoren keine Stürze und übernimmt Korrekturen', () => {
+    const d = simulateDay(START, { seed: 1, falls: 1 })
+    expect(analyzeDay(d.points).stats.falls).toBeNull()
+    const { falls } = analyzeDay(d.points, d.motion)
+    expect(countFalls(falls, { no: [falls![0].t], extra: 2 }, true)).toBe(falls!.length + 1)
+    expect(countFalls([], undefined, false)).toBeNull()
+    expect(countFalls([], { no: [], extra: 1 }, false)).toBe(1)
   })
 })
 

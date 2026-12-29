@@ -17,6 +17,8 @@ export interface MotionChunk {
   yaw: number[]
   /** Gesamtbeschleunigung in g (Stillstand = 1) */
   g: number[]
+  /** Richtung nach oben aus Sicht des Handys, Länge 1 */
+  up?: [number, number, number] | null
 }
 export const MOTION_DT = 100
 
@@ -73,6 +75,15 @@ export interface Segment {
   series: [number, number, number][]
 }
 
+export interface Fall {
+  t: number
+  lat: number
+  lon: number
+  /** Tempo kurz vorher in m/s */
+  speed: number
+  g: number
+}
+
 export interface DayStats {
   topSpeed: number
   avgSpeed: number
@@ -95,6 +106,10 @@ export interface DayStats {
   jumps: number
   maxG: number | null
   technique: number | null
+  /** `null`: ohne Bewegungssensor nicht erkennbar. Fehlt bei alten Aufzeichnungen. */
+  falls?: number | null
+  /** Beginn der ersten Abfahrt */
+  firstRun?: number | null
 }
 
 /** [lat, lon, Höhe, m/s, Zeit, Segment-Index oder -1] */
@@ -106,4 +121,5 @@ export interface DayAnalysis {
   stats: DayStats
   segments: Segment[]
   track: TrackPoint[]
+  falls?: Fall[]
 }

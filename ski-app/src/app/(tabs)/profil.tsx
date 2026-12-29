@@ -1,19 +1,43 @@
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Switch, View } from 'react-native'
+import { seasonStats } from '@/engine/season'
 import { cloudReady, deleteAccount } from '@/services/cloud'
 import { startDemo, stopDemo } from '@/services/demo'
-import { setSettings, useDemo, useSettings } from '@/services/store'
-import { Button, Card, Field, H2, Note, s, Screen, Txt } from '@/ui/kit'
+import { setSettings, useDays, useDemo, useSettings } from '@/services/store'
+import { kmh, num } from '@/ui/format'
+import { Button, Card, Field, Grid, H2, Note, Num, s, Screen, Txt } from '@/ui/kit'
+import { Avatar } from '@/ui/people'
 import { c, f } from '@/ui/theme'
 
 export default function Profile() {
   const st = useSettings()
   const demo = useDemo()
+  const total = seasonStats(useDays())
   const [busy, setBusy] = useState(false)
   const [pass, setPass] = useState(st.pass)
   const [weight, setWeight] = useState(String(st.weight))
   return (
     <Screen title="Profil">
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <Avatar p={{ ...st, name: st.name || '?' }} size={72} />
+          <View style={{ flex: 1 }}>
+            <Txt style={{ fontFamily: f.num, fontSize: 28, lineHeight: 32 }}>{st.name || 'Noch kein Profil'}</Txt>
+            <Note>{[st.style, st.home].filter(Boolean).join(', ') || 'Name, Bild und Fahrstil für deine Freunde'}</Note>
+          </View>
+        </View>
+        {total.days > 0 && (
+          <Grid>
+            {[
+              <Num key="1" size={28} value={num(total.days)} label={total.days === 1 ? 'Skitag' : 'Skitage'} />,
+              <Num key="2" size={28} value={num(total.vert)} unit="hm" label="insgesamt" />,
+              <Num key="3" size={28} value={kmh(total.topSpeed)} unit="km/h" label="Rekord" />,
+            ]}
+          </Grid>
+        )}
+        <Button kind={st.name ? 'quiet' : 'main'} label={st.name ? 'Profil bearbeiten' : 'Profil erstellen'} onPress={() => router.push('/profil-bearbeiten')} />
+      </Card>
       <H2>Skipass</H2>
       <Card>
         <Field
@@ -58,7 +82,7 @@ export default function Profile() {
               kind="danger"
               label="Konto löschen"
               onPress={() =>
-                Alert.alert('Konto löschen?', 'Name, Freunde und alle geteilten Tageswerte werden vom Server gelöscht. Deine Skitage auf diesem Handy bleiben.', [
+                Alert.alert('Konto löschen?', 'Profil, Freunde, deine Urlaube und alle geteilten Tageswerte werden vom Server gelöscht. Deine Skitage auf diesem Handy bleiben.', [
                   { text: 'Abbrechen', style: 'cancel' },
                   {
                     text: 'Löschen',

@@ -1,6 +1,6 @@
 # Falllinie
 
-Ski-Tracker für iPhone und Android: Tempo, Höhenmeter, Abfahrten, Lifte, Technikanalyse, Skipass-Abgleich und Ranglisten mit Freunden.
+Ski-Tracker für iPhone und Android: Tempo, Höhenmeter, Abfahrten, Lifte, Technikanalyse, Sturzerkennung, Skipass-Abgleich, gemeinsame Urlaube mit Rangliste und ein Wrapped am Ende.
 
 ## Auf das Handy bringen
 
@@ -18,19 +18,23 @@ Apple verlangt eine Signatur, es gibt also keine Datei zum direkten Installieren
 
 Expo Go reicht nicht: Dort gibt es weder Hintergrundbetrieb noch das Sensormodul.
 
-## Freunde einrichten
+## Freunde und Urlaube einrichten
 
-Ohne diesen Schritt läuft alles außer der Rangliste.
+Ohne diesen Schritt läuft alles außer Freunden, Ranglisten und gemeinsamen Urlauben.
 
-1. Auf <https://supabase.com> ein Projekt anlegen.
-2. **SQL Editor**: Inhalt von [`supabase/schema.sql`](supabase/schema.sql) einfügen und ausführen.
+1. Auf <https://supabase.com> ein Projekt anlegen (kostenlos, Region Europa).
+2. **SQL Editor**: Inhalt von [`supabase/schema.sql`](supabase/schema.sql) einfügen und auf **Run** tippen.
 3. **Authentication → Sign In / Providers**: **Anonymous sign-ins** einschalten.
-4. Projekt-URL und öffentlichen Schlüssel („publishable“ oder „anon“) eintragen:
-   - für die GitHub-APK unter **Settings → Secrets and variables → Actions → Variables** als `EXPO_PUBLIC_SUPABASE_URL` und `EXPO_PUBLIC_SUPABASE_KEY`,
-   - für eigene Builds in `.env` (Vorlage: `.env.example`), bei EAS als Umgebungsvariablen.
-5. App neu bauen.
+4. Über **Connect** oben im Projekt die Projekt-URL und den „publishable key“ (`sb_publishable_…`) kopieren und in `src/services/config.ts` eintragen, jeweils zwischen die Anführungszeichen am Zeilenende. Beide Werte sind öffentlich. Der „secret key“ gehört nie in die App.
+5. Änderung pushen, GitHub baut die App neu.
 
-Das Konto ist anonym und hängt am Handy. Wer die App löscht, fängt in der Rangliste neu an.
+Alternativ gehen Umgebungsvariablen: `EXPO_PUBLIC_SUPABASE_URL` und `EXPO_PUBLIC_SUPABASE_KEY` (in `.env`, bei EAS oder als GitHub-Variable).
+
+Das Konto ist anonym und hängt am Handy. Wer die App löscht, fängt neu an.
+
+## Urlaube und Wrapped
+
+Ein Urlaub hat Name, Zeitraum (höchstens 31 Tage) und Mitreisende. Eingeladen werden Freunde direkt, alle anderen per Code. Mitreisende sehen voneinander nur die Tage in diesem Zeitraum, deshalb lässt er sich später nicht ändern. Am letzten Tag ab 15 Uhr öffnet sich das Wrapped. Für die eigene Saison gibt es eines im Reiter „Saison“, auch ohne Freunde.
 
 ## Skiline
 
@@ -46,6 +50,7 @@ Mit einem Partnerzugang von Skiline (Alturos Destinations) ließe sich das autom
 | Höhe | iPhone: Systemwert mit Barometer. Android: Barometer, falls vorhanden, sonst GPS. |
 | Abfahrt oder Lift | Richtungswechsel im Höhenverlauf ab 25 m. Kürzere Hügel und Übungslifte fallen heraus. |
 | Technik | Drehrate um die Senkrechte, 10 Werte pro Sekunde. Schräglage = arctan(v·ω/g). Ohne Sensoren grob aus GPS. |
+| Stürze | Plötzlicher Halt aus der Fahrt mit Aufprall oder Überschlag, dazu veränderte Lage des Handys. Braucht den Bewegungssensor. Fehler lassen sich im Skitag korrigieren. Kein Notrufsystem. |
 | Pistenfarbe | Aus dem Gefälle: bis 25 % blau, bis 40 % rot, darüber schwarz. |
 
 Die Schwellen sind an simulierten Tagen geprüft, nicht an echten. Nach den ersten Skitagen lohnt sich ein Blick auf `src/engine/`.
@@ -54,7 +59,7 @@ Die Schwellen sind an simulierten Tagen geprüft, nicht an echten. Nach den erst
 
 ## Daten
 
-Spur, Sensordaten und Skipass-Nummer bleiben auf dem Handy. Freunde sehen nur Name und Tageswerte. „Liftnamen laden“ schickt den auf rund 1 km gerundeten Kartenausschnitt an OpenStreetMap (Overpass).
+Spur, Sensordaten und Skipass-Nummer bleiben auf dem Handy. Freunde und Mitreisende sehen nur Profil und Tageswerte. „Liftnamen laden“ schickt den auf rund 1 km gerundeten Kartenausschnitt an OpenStreetMap (Overpass).
 
 ## Entwicklung
 

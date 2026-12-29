@@ -6,7 +6,7 @@ import type { DayStats } from '@/engine/types'
 import { today, useDays } from '@/services/store'
 import { Bars } from '@/ui/charts'
 import { dur, km, kmh, num, shortDate } from '@/ui/format'
-import { Card, Choice, Grid, H2, Note, Num, s, Screen, Txt } from '@/ui/kit'
+import { Button, Card, Choice, Grid, H2, Note, Num, s, Screen, Txt } from '@/ui/kit'
 import { c, f } from '@/ui/theme'
 
 const RECORD: Partial<Record<keyof DayStats, [string, (v: number) => string]>> = {
@@ -48,6 +48,7 @@ export default function Season() {
               ]}
             </Grid>
           </Card>
+          <Button label="Saison-Wrapped ansehen" onPress={() => router.push(`/wrapped/saison-${season}`)} />
           <H2>Höhenmeter pro Skitag</H2>
           <Card>
             <Bars unit="hm" data={[...days].reverse().slice(-20).map((d) => ({ label: shortDate(d.date), value: d.stats.vertDown }))} />

@@ -58,12 +58,12 @@ export function getPoints(day: string): Point[] {
 }
 export function addMotion(day: string, rows: MotionRow[]) {
   db.withTransactionSync(() => {
-    for (const r of rows) db.runSync('INSERT OR IGNORE INTO motion VALUES (?, ?, ?)', day, Math.round(r.t0), JSON.stringify([r.yaw, r.g, r.p ?? null]))
+    for (const r of rows) db.runSync('INSERT OR IGNORE INTO motion VALUES (?, ?, ?)', day, Math.round(r.t0), JSON.stringify([r.yaw, r.g, r.p ?? null, r.up ?? null]))
   })
 }
 export function getMotion(day: string): MotionRow[] {
   return db.getAllSync<{ t0: number; data: string }>('SELECT t0, data FROM motion WHERE day = ? ORDER BY t0', day).map((r) => {
-    const [yaw, g, p] = JSON.parse(r.data)
-    return { t0: r.t0, yaw, g, p }
+    const [yaw, g, p, up] = JSON.parse(r.data)
+    return { t0: r.t0, yaw, g, p, up }
   })
 }

@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { localDate, type DayRow } from '@/engine/season'
+import { countFalls } from '@/engine/falls'
 import * as db from './db'
 
 let version = 0
@@ -23,13 +24,18 @@ export function useDb<T>(read: () => T, key: unknown = null): T {
 export interface Settings {
   name: string
   color: string
+  emoji: string
+  /** Fahrstil */
+  style: string
+  /** Lieblingsskigebiet */
+  home: string
   weight: number
   /** Nummer auf dem Skipass, bleibt auf dem Gerät */
   pass: string
   /** Tageswerte mit Freunden teilen */
   share: boolean
 }
-const DEFAULTS: Settings = { name: '', color: '#1264D6', weight: 75, pass: '', share: false }
+const DEFAULTS: Settings = { name: '', color: '#1264D6', emoji: '⛷️', style: '', home: '', weight: 75, pass: '', share: false }
 
 export const getSettings = (): Settings => ({ ...DEFAULTS, ...db.kvGet<Partial<Settings>>('settings') })
 export function setSettings(patch: Partial<Settings>) {
@@ -47,6 +53,19 @@ export function setPass(id: string, pass: db.DayDetail['pass']) {
   const d = db.getDay(id)
   if (!d) return
   db.saveDay({ ...d, pass })
+  changed()
+}
+
+/** Rechnet deine Korrekturen in die Tageswerte ein. */
+export function withFallFix(d: db.DayDetail): db.DayDetail {
+  const a = d.analysis
+  const sensors = a.stats.falls != null || Boolean(a.falls?.length)
+  return { ...d, analysis: { ...a, stats: { ...a.stats, falls: countFalls(a.falls, d.fallFix, sensors) } } }
+}
+export function setFallFix(id: string, fallFix: NonNullable<db.DayDetail['fallFix']>) {
+  const d = db.getDay(id)
+  if (!d) return
+  db.saveDay(withFallFix({ ...d, fallFix }))
   changed()
 }
 

@@ -20,6 +20,7 @@ public final class SkiMotionModule: Module {
   private var yawSum = 0.0
   private var gSum = 0.0
   private var count = 0
+  private var up: [Double] = [0, 0, 0]
   private var yaw: [Double] = []
   private var load: [Double] = []
 
@@ -63,6 +64,7 @@ public final class SkiMotionModule: Module {
       let z = a.z + g.z
       let now = Date().timeIntervalSince1970
       let t = now - (ProcessInfo.processInfo.systemUptime - data.timestamp)
+      self.up = [-g.x, -g.y, -g.z]
       self.add(t, yawRate, (x * x + y * y + z * z).squareRoot())
     }
     return true
@@ -96,7 +98,7 @@ public final class SkiMotionModule: Module {
 
   private func flush() {
     if !yaw.isEmpty {
-      sendEvent("motion", ["t0": (chunkStart * 1000).rounded(), "yaw": yaw, "g": load])
+      sendEvent("motion", ["t0": (chunkStart * 1000).rounded(), "yaw": yaw, "g": load, "up": up])
       yaw.removeAll(keepingCapacity: true)
       load.removeAll(keepingCapacity: true)
     }
