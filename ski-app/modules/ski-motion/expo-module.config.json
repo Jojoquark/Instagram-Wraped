@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["SkiMotionModule"] },
+  "android": { "modules": ["expo.modules.skimotion.SkiMotionModule"] }
+}
